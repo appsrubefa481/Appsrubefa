@@ -20,6 +20,7 @@ const ParentRelationsPage = lazy(() => import('@/pages/admin/ParentRelationsPage
 const ClassesPage = lazy(() => import('@/pages/admin/ClassesPage').then((m) => ({ default: m.ClassesPage })));
 const StudentClassPage = lazy(() => import('@/pages/admin/StudentClassPage').then((m) => ({ default: m.StudentClassPage })));
 const SchedulesPage = lazy(() => import('@/pages/admin/SchedulesPage').then((m) => ({ default: m.SchedulesPage })));
+const GradesPage = lazy(() => import('@/pages/admin/GradesPage').then((m) => ({ default: m.GradesPage })));
 const TeachersPage = lazy(() => import('@/pages/admin/TeachersPage').then((m) => ({ default: m.TeachersPage })));
 const AiAnalysisPage = lazy(() => import('@/pages/admin/AiAnalysisPage').then((m) => ({ default: m.AiAnalysisPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
@@ -56,6 +57,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/data/pengajar': TeachersPage,
   '/akademik/kelas': ClassesPage,
   '/akademik/jadwal': SchedulesPage,
+  '/akademik/nilai': GradesPage,
   '/data/relasi-kelas': StudentClassPage,
 };
 
