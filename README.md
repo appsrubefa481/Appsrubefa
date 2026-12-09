@@ -88,4 +88,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4f | Jadwal (schedules.*): tampilan mingguan & daftar, beberapa hari sekaligus, peringatan bentrok, nonaktif/aktifkan | selesai (PR #9) |
 | 4g | Nilai & Perkembangan (grades.*): input nilai satu kelas sekaligus, ubah draf, detail, terbitkan (satu/banyak) | selesai (PR #10) |
 | 4h | Absensi (abs.*): sesi belajar, buat dari jadwal, sesi tambahan, isi absensi, finalisasi, ubah setelah final, peserta tambahan/pengganti, pengajuan, hak pengganti, log, konfigurasi | selesai (PR #11) |
+| 4i | Pengumuman (announcements.*): buat/ubah/nonaktifkan, target per kelas, lampiran; portal pengumuman | selesai (PR #12) |
 | 4 | Halaman modul lainnya | belum |
