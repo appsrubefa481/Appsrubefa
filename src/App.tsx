@@ -21,6 +21,12 @@ const ClassesPage = lazy(() => import('@/pages/admin/ClassesPage').then((m) => (
 const StudentClassPage = lazy(() => import('@/pages/admin/StudentClassPage').then((m) => ({ default: m.StudentClassPage })));
 const SchedulesPage = lazy(() => import('@/pages/admin/SchedulesPage').then((m) => ({ default: m.SchedulesPage })));
 const GradesPage = lazy(() => import('@/pages/admin/GradesPage').then((m) => ({ default: m.GradesPage })));
+const SessionsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.SessionsPage })));
+const AttendancePage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.AttendancePage })));
+const ChangeRequestsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.ChangeRequestsPage })));
+const RightsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.RightsPage })));
+const AbsLogPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.AbsLogPage })));
+const AbsConfigPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.AbsConfigPage })));
 const TeachersPage = lazy(() => import('@/pages/admin/TeachersPage').then((m) => ({ default: m.TeachersPage })));
 const AiAnalysisPage = lazy(() => import('@/pages/admin/AiAnalysisPage').then((m) => ({ default: m.AiAnalysisPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
@@ -58,6 +64,12 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/akademik/kelas': ClassesPage,
   '/akademik/jadwal': SchedulesPage,
   '/akademik/nilai': GradesPage,
+  '/absensi/sesi': SessionsPage,
+  '/absensi/siswa': AttendancePage,
+  '/absensi/pengajuan': ChangeRequestsPage,
+  '/absensi/hak-pengganti': RightsPage,
+  '/absensi/log': AbsLogPage,
+  '/absensi/konfigurasi': AbsConfigPage,
   '/data/relasi-kelas': StudentClassPage,
 };
 
