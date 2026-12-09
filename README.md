@@ -99,4 +99,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4q | Assessment guru/admin: Ringkasan, Bank Soal (PG & PG kompleks, alur draf→tinjau→terbit, versi), Paket (susun soal, validasi, terbit, salin, arsip), Penugasan (kelas/siswa, jadwal WIB, perpanjang, batal), Hasil & Analisis (per siswa, butir, materi, unduh CSV) | selesai (PR #20) |
 | 4r | TKA admin: Bank Soal (validasi otomatis, tinjau, setujui, terbit, tolak, arsip, detail), Paket (detail & validasi, terbit, tutup, arsip), Ujian & Hasil (pantau sesi, izinkan ulang). Pembuatan soal/paket TKA menunggu rute referensi TKA di backend | selesai (PR #21) |
 | 4s | Assessment: Mapel & Referensi materi (CP/TP), Pengaturan Assessment (Superadmin), Laporan & Ekspor CSV | selesai (PR #22) |
+| 4t | Generator Soal AI: buat otomatis (≤10 soal, memakai AI Engine) atau prompt manual + impor jawaban; riwayat & lanjutkan proses | selesai (PR #23) |
 | 4 | Halaman modul lainnya | belum |

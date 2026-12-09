@@ -67,6 +67,7 @@ const TkaMonitorPage = lazy(() => import('@/pages/admin/TkaAdminPages').then((m)
 const ReferencePage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.ReferencePage })));
 const AsmSettingsPage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.AsmSettingsPage })));
 const AsmReportPage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.AsmReportPage })));
+const GeneratorPage = lazy(() => import('@/pages/admin/GeneratorPage').then((m) => ({ default: m.GeneratorPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -126,6 +127,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/assessment/referensi': ReferencePage,
   '/assessment/pengaturan': AsmSettingsPage,
   '/assessment/laporan': AsmReportPage,
+  '/assessment/generator': GeneratorPage,
   '/tka/bank-soal': TkaBankPage,
   '/tka/paket': TkaPackagePage,
   '/tka/ujian': TkaMonitorPage,

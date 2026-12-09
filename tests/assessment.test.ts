@@ -66,3 +66,14 @@ describe('pengaturan assessment (sejalan asmCfgValidasi_)', () => {
     expect(validasiAturan('x', '1')).toMatch(/tidak dikenal/);
   });
 });
+
+import { validasiGenerator } from '@/pages/admin/GeneratorPage';
+describe('generator soal AI (sejalan asmAAuto_/asmGenPrompt_)', () => {
+  it('validasi', () => {
+    const f = { mapel_id: 'M', materi: 'Pecahan', jumlah: '5' };
+    expect(validasiGenerator(f, true)).toBe('');
+    expect(validasiGenerator({ ...f, jumlah: '11' }, true)).toMatch(/10/);
+    expect(validasiGenerator({ ...f, jumlah: '11' }, false)).toBe('');
+    expect(validasiGenerator({ ...f, materi: ' ' }, false)).toMatch(/Materi/);
+  });
+});
