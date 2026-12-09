@@ -22,3 +22,13 @@ describe('ujian', () => {
     expect(h.soal[1]!.opsi[0]).toMatchObject({ kategoriSiswa: 'BENAR', kategoriKunci: 'SALAH' });
   });
 });
+
+import { validasiKuesioner } from '@/pages/parent/SurveyPage';
+describe('kuesioner (sejalan tqkValidasiSkor_)', () => {
+  const q = [1, 2].map((n) => ({ pertanyaan_id: 'Q' + n, nomor: n, teks_pertanyaan: 'x' }));
+  it('validasi', () => {
+    expect(validasiKuesioner(q, { Q1: 3 }, '')).toMatch(/nomor 2/);
+    expect(validasiKuesioner(q, { Q1: 3, Q2: 5 }, '')).toBe('');
+    expect(validasiKuesioner(q, { Q1: 3, Q2: 5 }, 'x'.repeat(501))).toMatch(/500/);
+  });
+});
