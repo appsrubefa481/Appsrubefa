@@ -102,4 +102,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4t | Generator Soal AI: buat otomatis (≤10 soal, memakai AI Engine) atau prompt manual + impor jawaban; riwayat & lanjutkan proses | selesai (PR #23) |
 | 4u | Program (baca saja, dari abs.config.get + jumlah kelas). Semua menu kini punya halaman | selesai (PR #24) |
 | 4v | Batch 20a: Pengaturan Hak Akses (SUPERADMIN), Program bisa ditambah/diubah, revisi nilai terbit, sumber dana KAS-RUBEFA | selesai (PR #26) |
+| 4w | Bank soal: ekspor/impor Excel (soal baru & revisi), gambar/ilustrasi/diagram soal (unggah, tempel, tautan Drive) lewat backend | selesai (PR #27) |
 | 4 | Halaman modul lainnya | belum |

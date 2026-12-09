@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, CloudOff, Loader2, XCircle } from 'lucide-react';
 import { Button, Card, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, ErrorBox } from '@/components/shared/Dialogs';
+import { GambarSoal } from '@/components/shared/GambarSoal';
 import { ApiError, errorMessage } from '@/services/apiClient';
 import { formatSisa, terjawab, type HasilUjian, type Jawaban, type Keadaan, type LayananUjian, type MuatanUjian, type SoalUjian } from '@/services/examService';
 import { cn } from '@/lib/cn';
@@ -93,7 +94,8 @@ function Pengerjaan({ layanan, m, onSelesai }: { layanan: LayananUjian; m: Muata
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             {soal.judul && <div className="font-bold">{soal.judul}</div>}
             <Teks className="text-[16px] leading-relaxed">{soal.pertanyaan}</Teks>
-            {urlAman(soal.media) && <img src={urlAman(soal.media)} alt={`Gambar soal ${soal.nomor}`} className="max-h-80 self-start rounded-input border border-line" referrerPolicy="no-referrer" />}
+            {soal.mediaId ? <GambarSoal fileId={soal.mediaId} sesiId={m.sesi_id} alt={`Gambar soal ${soal.nomor}`} className="max-h-80 max-w-full self-start rounded-input border border-line" />
+              : urlAman(soal.media) && <img src={urlAman(soal.media)} alt={`Gambar soal ${soal.nomor}`} className="max-h-80 self-start rounded-input border border-line" referrerPolicy="no-referrer" />}
             <p className="text-xs font-semibold text-ink-muted">{soal.petunjuk}</p>
           </div>
         </div>

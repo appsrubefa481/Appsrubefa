@@ -6,6 +6,7 @@ import { call } from './apiClient';
  *  Soal: questions.list { q, status_soal, jenjang, mapel_id, jenis_soal, tingkat_kesulitan, milik_saya, termasuk_arsip, halaman, limit } → { total, soal[] }
  *        questions.get { soal_id, versi? } · questions.create {…} · questions.update { soal_id, … } · questions.duplicate { soal_id }
  *        questions.submit_review|approve|reject|publish|archive { soal_id, versi?, catatan?, sudah_ditinjau? }
+ *        Batch 21a: questions.export (Excel) · questions.create_bulk { soal[] } · asm.media.get { file_id, sesi_id? } (gambar soal)
  *  Paket: packages.list|get|create|update|set_questions { paket_id, soal:[{soal_id,bobot?}] }|validate|publish|archive|duplicate
  *  Penugasan: assign.list|create|update|cancel
  *  Hasil: results.list|summary { penugasan_id?, paket_id?, kelas_id?, percobaan }, analysis.items|materi, dashboard, report.export
@@ -18,7 +19,7 @@ export const STATUS_SOAL = ['DRAFT', 'REVIEW', 'APPROVED', 'PUBLISHED', 'ARCHIVE
 export interface Mapel { mapel_id: string; kode_mapel: string; nama_mapel: string; jenjang: string; status_aktif: boolean }
 export interface Materi { materi_id: string; jenjang: string; kelas: string; mapel_id: string; materi: string; submateri: string; status_aktif: boolean }
 export interface SoalRingkas { soal_id: string; versi: number; jenjang: string; kelas: string; mapel_id: string; materi: string; submateri: string; jenis_soal: string; tingkat_kesulitan: string; pertanyaan: string; status_soal: string; sumber_soal: string; pembuat_soal: string; jumlah_opsi: number; ada_gambar: boolean; ada_versi_terbit_lama: boolean; tanggal_dibuat: string }
-export interface SoalDetail extends SoalRingkas { materi_id: string; cp: string; tp: string; opsi: { opsi_id: string; kode_opsi: string; teks_opsi: string; benar?: boolean }[]; pembahasan?: string; gambar_url?: string; kunci_terlihat: boolean; daftar_versi: { versi: number; status_soal: string }[] }
+export interface SoalDetail extends SoalRingkas { materi_id: string; cp: string; tp: string; opsi: { opsi_id: string; kode_opsi: string; teks_opsi: string; benar?: boolean }[]; pembahasan?: string; gambar_url?: string; gambar_soal?: string; kunci_terlihat: boolean; daftar_versi: { versi: number; status_soal: string }[] }
 export interface Paket { paket_id: string; nama_paket: string; jenis_paket: string; jenjang: string; kelas: string; mapel_id: string; materi: string; deskripsi: string; jumlah_soal: number; maks_soal: number; durasi_menit: number; nilai_maksimal: number; nilai_minimal: number; metode_bobot: string; mcma_mode: string; acak_soal: boolean; acak_jawaban: boolean; batas_percobaan: number; status_paket: string; pembuat_paket: string; tanggal_dibuat: string }
 export interface PaketDetail extends Paket { soal: { nomor_soal: number; soal_id: string; versi: number; bobot: number; jenis_soal: string; tingkat_kesulitan: string; pertanyaan: string }[] }
 export interface Penugasan { penugasan_id: string; paket_id: string; nama_paket: string; target_tipe: string; target_id: string; target_nama: string; mulai: string; selesai: string; durasi_menit: number; batas_percobaan: number; instruksi: string; buka_hasil_pada: string; status: string; tanggal_ditugaskan: string }
@@ -37,6 +38,10 @@ export const asm = {
     create: (d: Record<string, unknown>) => call<{ soal_id: string }>('asm.questions.create', d),
     update: (soal_id: string, d: Record<string, unknown>) => call<{ versi_baru: boolean }>('asm.questions.update', { soal_id, ...d }),
     duplicate: (soal_id: string) => call<{ soal_id: string }>('asm.questions.duplicate', { soal_id }),
+    /** Batch 21a: soal lengkap + kunci untuk ekspor (admin semua, pengajar miliknya). */
+    ekspor: (f: Record<string, unknown>) => call<{ total: number; dibatasi: boolean; soal: SoalDetail[] }>('asm.questions.export', f),
+    /** Maks 50 soal per kiriman. */
+    createBulk: (soal: Record<string, unknown>[]) => call<{ jumlah_dikirim: number; tersimpan: { no: number; soal_id: string }[]; ditolak: { no: number; alasan: string }[] }>('asm.questions.create_bulk', { soal }),
     transisi: (aksi: 'submit_review' | 'approve' | 'reject' | 'publish' | 'archive', soal_id: string, versi: number, extra: Record<string, unknown> = {}) => call<{ status_soal: string }>(`asm.questions.${aksi}`, { soal_id, versi, ...extra }),
   },
   paket: {

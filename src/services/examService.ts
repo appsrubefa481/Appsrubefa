@@ -1,4 +1,5 @@
 import { call } from './apiClient';
+import { idDrive } from './bankSoalExcel';
 
 /**
  * Pengerjaan ujian siswa – Assessment (AsmUjian.gs, asm.exam.*) dan TKA (TkaUjian.gs, tka.exam.*).
@@ -8,7 +9,7 @@ import { call } from './apiClient';
 export type Bentuk = 'PG' | 'MCMA' | 'KATEGORI';
 export type Jawaban = string | string[] | Record<string, string>;
 export interface OpsiUjian { opsi_id: string; kode?: string; teks: string; media?: string }
-export interface SoalUjian { soal_id: string; nomor: number; bentuk: Bentuk; petunjuk: string; judul?: string; pertanyaan: string; media?: string; stimulus?: { judul?: string; isi?: string; media?: string }; opsi: OpsiUjian[]; kategori?: string[] }
+export interface SoalUjian { soal_id: string; nomor: number; bentuk: Bentuk; petunjuk: string; judul?: string; pertanyaan: string; media?: string; /** Batch 21a: ID file gambar Assessment, dimuat lewat asm.media.get */ mediaId?: string; stimulus?: { judul?: string; isi?: string; media?: string }; opsi: OpsiUjian[]; kategori?: string[] }
 export interface MuatanUjian { sesi_id: string; nama_paket: string; sisa_detik: number; soal: SoalUjian[]; jawaban: Record<string, Jawaban> }
 export interface HasilSoal { nomor: number; pertanyaan: string; status: string; bentuk: Bentuk; opsi: { opsi_id: string; teks: string; dipilih: boolean; kunci: boolean; kategoriSiswa?: string; kategoriKunci?: string }[]; pembahasan?: string }
 export interface HasilUjian { nama_paket: string; terbuka: boolean; pesan?: string; nilai?: number | null; nilai_maksimal?: number; nilai_minimal?: number; lulus?: boolean; benar?: number | null; salah?: number | null; kosong?: number | null; durasi_detik?: number; soal: HasilSoal[] }
@@ -29,7 +30,7 @@ export function asmMuatan(d: Raw): MuatanUjian {
     sesi_id: s(sesi.sesi_id), nama_paket: s(sesi.nama_paket), sisa_detik: Number(d.sisa_detik) || 0,
     soal: ((d.soal as Raw[]) ?? []).map((x) => ({
       soal_id: s(x.soal_id), nomor: Number(x.nomor), bentuk: x.jenis_soal === 'MCMA' ? 'MCMA' : 'PG', petunjuk: s(x.petunjuk) || PETUNJUK[x.jenis_soal === 'MCMA' ? 'MCMA' : 'PG'],
-      pertanyaan: s(x.pertanyaan), media: s(x.gambar_url) || undefined,
+      pertanyaan: s(x.pertanyaan), media: s(x.gambar_url) || undefined, mediaId: idDrive(s(x.gambar_url)) || undefined,
       opsi: ((x.opsi as Raw[]) ?? []).map((o) => ({ opsi_id: s(o.opsi_id), teks: s(o.teks_opsi) })),
     })),
     jawaban: (d.jawaban as Record<string, Jawaban>) ?? {},

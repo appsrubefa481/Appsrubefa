@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, BadgeCheck, CheckCircle2, Copy, Eye, Pencil, Plus, Send, Trash2, Undo2, Upload } from 'lucide-react';
+import { Archive, BadgeCheck, CheckCircle2, Copy, Download, Eye, FileUp, ImageIcon, Pencil, Plus, Send, Trash2, Undo2, Upload } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Card, Field, Input, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, ErrorBox, FormModal, dialogClass, useNativeDialog } from '@/components/shared/Dialogs';
@@ -11,6 +11,9 @@ import { JENJANG, KESULITAN, STATUS_SOAL, aksiSoal, asm, validasiSoal, type Form
 import { formatTanggal } from '@/utils/format';
 import { halaman } from '@/utils/list';
 import { Link } from 'react-router-dom';
+import { GambarSoal } from '@/components/shared/GambarSoal';
+import { cekPilihanGambar, muatanGambar, PemilihGambar, type PilihanGambar } from '@/components/shared/PemilihGambar';
+import { eksporBankSoal, ImporBankSoalDialog } from './BankSoalExcel';
 
 export const label = (s: unknown) => String(s ?? '-').replace(/_/g, ' ');
 export const sel = 'h-12 w-full rounded-input border border-line-strong bg-surface px-3 text-[15px]';
@@ -90,8 +93,11 @@ export function QuestionBankPage() {
   const f = { status_soal: status, jenjang, mapel_id: mp, milik_saya: milik, termasuk_arsip: status === 'ARCHIVED' };
   const q = useQuery({ queryKey: [uid, 'asm.questions.list', f], queryFn: () => asm.soal.list(f) });
   const [form, setForm] = useState<FormSoal>(SOAL_KOSONG);
-  const [edit, setEdit] = useState<{ soal_id: string; status: string } | null>(null);
+  const [edit, setEdit] = useState<{ soal_id: string; status: string; gambar: string } | null>(null);
   const [buka, setBuka] = useState(false);
+  const [gambar, setGambar] = useState<PilihanGambar>({ jenis: 'tetap' });
+  const [impor, setImpor] = useState(false);
+  const [mengekspor, setMengekspor] = useState(false);
   const [lihat, setLihat] = useState<string>('');
   const [aksi, setAksi] = useState<{ s: SoalRingkas; a: ReturnType<typeof aksiSoal>[number] } | null>(null);
   const [notice, setNotice] = useState('');
@@ -110,12 +116,13 @@ export function QuestionBankPage() {
     try {
       const d = await asm.soal.get(s.soal_id);
       setForm({ jenjang: d.jenjang, kelas: d.kelas, mapel_id: d.mapel_id, materi: d.materi, submateri: d.submateri, jenis_soal: d.jenis_soal, tingkat_kesulitan: d.tingkat_kesulitan || 'SEDANG', pertanyaan: d.pertanyaan, opsi: d.opsi.map((o) => ({ teks: o.teks_opsi, benar: !!o.benar })), pembahasan: d.pembahasan ?? '' });
-      setEdit({ soal_id: s.soal_id, status: d.status_soal });
+      setGambar({ jenis: 'tetap' });
+      setEdit({ soal_id: s.soal_id, status: d.status_soal, gambar: d.gambar_soal ?? '' });
     } catch (e) { setGalat(errorMessage(e)); }
   }
   async function simpan() {
-    const v = validasiSoal(form); if (v) throw new Error(v);
-    const data = { ...form, kelas: form.kelas.trim(), materi: form.materi.trim(), submateri: form.submateri.trim(), pertanyaan: form.pertanyaan.trim(), pembahasan: form.pembahasan.trim(), opsi: form.opsi.map((o) => ({ teks_opsi: o.teks.trim(), benar: o.benar })) };
+    const v = validasiSoal(form) || cekPilihanGambar(gambar); if (v) throw new Error(v);
+    const data = { ...muatanGambar(gambar, !!edit?.gambar), ...form, kelas: form.kelas.trim(), materi: form.materi.trim(), submateri: form.submateri.trim(), pertanyaan: form.pertanyaan.trim(), pembahasan: form.pembahasan.trim(), opsi: form.opsi.map((o) => ({ teks_opsi: o.teks.trim(), benar: o.benar })) };
     let pesan: string;
     try {
       if (edit) { const r = await asm.soal.update(edit.soal_id, data); pesan = r?.versi_baru ? 'Soal sudah terbit, jadi dibuat VERSI BARU (draf). Versi lama tetap dipakai sampai versi baru diterbitkan.' : 'Soal diperbarui dan kembali menjadi draf.'; }
@@ -124,8 +131,14 @@ export function QuestionBankPage() {
     setBuka(false); setEdit(null); await segarkan(pesan);
   }
 
+  async function ekspor() {
+    setMengekspor(true); setGalat('');
+    try { setNotice(await eksporBankSoal({ status_soal: status, jenjang, mapel_id: mp, milik_saya: milik, termasuk_arsip: status === 'ARCHIVED' }, mapel, namaMapel)); }
+    catch (e) { setGalat(e instanceof Error ? e.message : errorMessage(e)); } finally { setMengekspor(false); }
+  }
+
   const kolom: Column<SoalRingkas>[] = [
-    { key: 'soal', header: 'Soal', cell: (s) => <div className="max-w-[420px]"><div className="line-clamp-2 text-[14px] font-semibold">{s.pertanyaan}</div><div className="text-xs text-ink-muted">{namaMapel(s.mapel_id)} · {s.jenjang}{s.kelas ? ` ${s.kelas}` : ''} · {s.materi}</div></div> },
+    { key: 'soal', header: 'Soal', cell: (s) => <div className="max-w-[420px]"><div className="line-clamp-2 text-[14px] font-semibold">{s.ada_gambar && <ImageIcon className="mr-1 inline h-4 w-4 text-primary" aria-label="Bergambar" />}{s.pertanyaan}</div><div className="text-xs text-ink-muted">{namaMapel(s.mapel_id)} · {s.jenjang}{s.kelas ? ` ${s.kelas}` : ''} · {s.materi}</div></div> },
     { key: 'jenis', header: 'Jenis', cell: (s) => <span className="text-[13px]">{s.jenis_soal === 'MCMA' ? 'PG kompleks' : 'PG'} · {label(s.tingkat_kesulitan)}</span> },
     { key: 'st', header: 'Status', cell: (s) => <div className="flex flex-col items-start gap-1"><StatusBadge tone={ST_SOAL[s.status_soal] ?? 'neutral'}>{label(s.status_soal)}</StatusBadge>{s.versi > 1 && <span className="text-xs text-ink-muted">versi {s.versi}{s.ada_versi_terbit_lama ? ' (versi lama masih terbit)' : ''}</span>}{s.sumber_soal === 'AI' && <span className="text-xs text-warning">buatan AI</span>}</div> },
   ];
@@ -147,7 +160,13 @@ export function QuestionBankPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="Bank Soal" sub={q.data ? `${q.data.total} soal` : 'Memuat data...'} action={<Button onClick={() => { setForm({ ...SOAL_KOSONG, mapel_id: mp || mapel[0]?.mapel_id || '' }); setEdit(null); setBuka(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> Tulis soal</Button>} />
+      <Judul title="Bank Soal" sub={q.data ? `${q.data.total} soal` : 'Memuat data...'} action={(
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => void ekspor()} disabled={mengekspor}><Download className="h-4 w-4" aria-hidden="true" /> {mengekspor ? 'Menyiapkan…' : 'Ekspor Excel'}</Button>
+          <Button variant="secondary" onClick={() => setImpor(true)}><FileUp className="h-4 w-4" aria-hidden="true" /> Impor Excel</Button>
+          <Button onClick={() => { setForm({ ...SOAL_KOSONG, mapel_id: mp || mapel[0]?.mapel_id || '' }); setGambar({ jenis: 'tetap' }); setEdit(null); setBuka(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> Tulis soal</Button>
+        </div>
+      )} />
       <Notice text={notice} onClose={() => setNotice('')} />
       {galat && <ErrorBox message={galat} />}
       <div className="flex flex-wrap gap-2.5">
@@ -169,7 +188,7 @@ export function QuestionBankPage() {
           <Pagination page={hal.page} pageCount={hal.pageCount} total={rows.length} onPage={setPage} />
         </>
       )}
-      <p className="text-xs text-ink-muted">Alur: Draf → Ajukan tinjauan → Disetujui admin → Terbit. Hanya soal terbit yang bisa masuk paket. Mengubah soal terbit membuat versi baru; hasil ujian lama tidak berubah.</p>
+      <p className="text-xs text-ink-muted">Ekspor Excel mengambil soal sesuai filter (pengajar: soal sendiri). Impor Excel menambah soal baru atau merevisi soal hasil ekspor. Alur: Draf → Ajukan tinjauan → Disetujui admin → Terbit. Hanya soal terbit yang bisa masuk paket. Mengubah soal terbit membuat versi baru; hasil ujian lama tidak berubah.</p>
 
       <FormModal open={buka || !!edit} title={edit ? 'Ubah soal' : 'Tulis soal'} description={edit?.status === 'PUBLISHED' ? 'Soal ini sudah terbit: perubahan disimpan sebagai versi baru (draf).' : undefined} submitLabel="Simpan soal" onClose={() => { setBuka(false); setEdit(null); }} onSubmit={simpan}>
         <div className="grid gap-4 min-[480px]:grid-cols-3">
@@ -182,6 +201,7 @@ export function QuestionBankPage() {
         </div>
         <Field label="Jenis soal *">{(id) => <select id={id} className={sel} value={form.jenis_soal} onChange={set('jenis_soal')}><option value="PG">Pilihan ganda (1 jawaban benar)</option><option value="MCMA">PG kompleks (beberapa jawaban benar)</option></select>}</Field>
         <Field label="Pertanyaan *">{(id) => <textarea id={id} rows={4} maxLength={2000} className="rounded-input border border-line-strong p-3 text-[15px]" value={form.pertanyaan} onChange={set('pertanyaan')} />}</Field>
+        <PemilihGambar fileIdLama={edit?.gambar ?? ''} nilai={gambar} onUbah={setGambar} />
         <fieldset className="flex flex-col gap-2 rounded-input border border-line p-3">
           <legend className="px-1 text-sm font-bold">Pilihan jawaban (tandai yang benar)</legend>
           {form.opsi.map((o, i) => (
@@ -198,6 +218,7 @@ export function QuestionBankPage() {
         <Field label="Pembahasan">{(id) => <textarea id={id} rows={3} maxLength={3000} className="rounded-input border border-line-strong p-3 text-[15px]" value={form.pembahasan} onChange={set('pembahasan')} />}</Field>
       </FormModal>
       <LihatSoal soal_id={lihat} namaMapel={namaMapel} onClose={() => setLihat('')} />
+      <ImporBankSoalDialog open={impor} mapel={mapel} onClose={() => setImpor(false)} onSelesai={segarkan} />
       <ConfirmationDialog open={!!aksi} title={aksi ? `${LABEL_AKSI[aksi.a]}?` : ''} confirmLabel={aksi ? LABEL_AKSI[aksi.a]! : ''} tone={aksi?.a === 'archive' || aksi?.a === 'reject' ? 'danger' : undefined}
         reasonLabel={aksi?.a === 'reject' ? 'Catatan untuk penulis soal' : undefined} reasonRequired={aksi?.a === 'reject'}
         message={<>{aksi?.s.pertanyaan.slice(0, 140)}{aksi?.a === 'publish' && aksi.s.sumber_soal === 'AI' ? <><br /><b>Soal buatan AI:</b> dengan menerbitkan, Anda menyatakan sudah memeriksa isi dan kunci jawabannya.</> : null}{aksi?.a === 'archive' ? <><br />Soal yang diarsipkan tidak bisa dipakai di paket baru.</> : null}</>}
@@ -227,6 +248,7 @@ function LihatSoal({ soal_id, namaMapel, onClose }: { soal_id: string; namaMapel
                 <div className="flex flex-wrap gap-1.5"><StatusBadge tone={ST_SOAL[d.status_soal] ?? 'neutral'}>{label(d.status_soal)}</StatusBadge><StatusBadge tone="info">{d.jenis_soal === 'MCMA' ? 'PG kompleks' : 'PG'}</StatusBadge><StatusBadge tone="neutral">{label(d.tingkat_kesulitan)}</StatusBadge></div>
                 <p className="text-xs text-ink-muted">{namaMapel(d.mapel_id)} · {d.jenjang}{d.kelas ? ` kelas ${d.kelas}` : ''} · {d.materi}{d.submateri ? ` / ${d.submateri}` : ''} · versi {d.versi} · dibuat {formatTanggal(d.tanggal_dibuat)}</p>
                 <div className="whitespace-pre-line text-[15px]">{d.pertanyaan}</div>
+                {d.gambar_soal && <GambarSoal fileId={d.gambar_soal} alt="Gambar soal" />}
                 <ul className="flex flex-col gap-1.5 text-[14px]">
                   {d.opsi.map((o) => <li key={o.opsi_id} className={`flex items-start gap-2 rounded-input px-2.5 py-1.5 ${o.benar ? 'bg-success-bg' : 'border border-line'}`}><b>{o.kode_opsi}.</b><span className="flex-1 whitespace-pre-line">{o.teks_opsi}</span>{o.benar && <CheckCircle2 className="h-4 w-4 text-success" aria-label="Kunci" />}</li>)}
                 </ul>
