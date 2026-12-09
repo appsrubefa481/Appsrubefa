@@ -52,6 +52,9 @@ const OpsIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((
 const FinanceIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.FinanceIntelPage })));
 const AccountAdminPage = lazy(() => import('@/pages/admin/AccountAdminPage').then((m) => ({ default: m.AccountAdminPage })));
 const AiSettingsPage = lazy(() => import('@/pages/admin/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
+const PortalExamPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalExamPage })));
+const PortalTkaPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalTkaPage })));
+const PortalResultsPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalResultsPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -112,6 +115,9 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/portal/perkembangan': PortalGradesPage,
   '/portal/hak-pengganti': PortalRightsPage,
   '/portal/tagihan': PortalInvoicesPage,
+  '/portal/ujian': PortalExamPage,
+  '/portal/tka': PortalTkaPage,
+  '/portal/hasil': PortalResultsPage,
   '/keuangan/pengeluaran': ExpensesPage,
   '/keuangan/kas': KasPage,
   '/keuangan/laporan': ReportsPage,
