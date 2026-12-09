@@ -58,12 +58,26 @@ npm run build       # build produksi ke dist/
 3. Deploy. Setiap pull request otomatis mendapat Preview Deployment.
 4. Batas waktu fungsi proxy 60 detik (`vercel.json`). Disarankan mengatur region fungsi ke Singapura (`sin1`) di Settings → Functions agar lebih dekat ke pengguna.
 
+## Sumber data dashboard (Tahap 3b)
+
+| Role | Action yang dipanggil |
+|---|---|
+| SUPERADMIN | students.list, teachers.list, classes.list, abs.sessions.list, abs.changes.list, intel.keuangan.overview, announcements.list |
+| ADMIN | sama seperti SUPERADMIN tanpa intel.keuangan.overview |
+| ADMIN_KEUANGAN | intel.keuangan.overview, cash.balance, invoices.list, payments.list |
+| PENGAJAR | students.list, abs.sessions.list, abs.changes.list |
+| ORANG_TUA | students.list, invoices.list, abs.my.list, announcements.list |
+| SISWA | asm.exam.list, abs.my.list, announcements.list |
+
+Setiap kartu memuat datanya sendiri (TanStack Query), jadi endpoint yang lambat tidak menahan seluruh halaman.
+Saat endpoint `dashboard.summary` dibuat di backend, jumlah panggilan bisa dikurangi tanpa mengubah tampilan.
+
 ## Status
 
 Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 action).
 
 | Tahap | Isi | Status |
 |---|---|---|
-| 3a | Fondasi, proxy, login, ganti password, daftar akun, menu sesuai role | selesai (PR) |
-| 3b | Dashboard per role dengan data asli | berikutnya |
+| 3a | Fondasi, proxy, login, ganti password, daftar akun, menu sesuai role | selesai (PR #1) |
+| 3b | Dashboard per role (SUPERADMIN, ADMIN, ADMIN_KEUANGAN, PENGAJAR, ORANG_TUA, SISWA) dari endpoint yang ada | selesai (PR #2) |
 | 4 | Halaman modul | belum |
