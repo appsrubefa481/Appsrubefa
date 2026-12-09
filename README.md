@@ -86,5 +86,6 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4d | Akun login pengajar dari Data Pengajar (teachers.account.create, Batch 18d) | selesai (PR #7) |
 | 4e | Kelas (classes.*) dan Relasi Siswa–Kelas (student_class.*): tambah banyak peserta sekaligus, cuti, keluarkan, aktifkan kembali | selesai (PR #8) |
 | 4f | Jadwal (schedules.*): tampilan mingguan & daftar, beberapa hari sekaligus, peringatan bentrok, nonaktif/aktifkan | selesai (PR #9) |
-| 4g | Nilai & Perkembangan (grades.*): input nilai satu kelas sekaligus, ubah draf, detail, terbitkan (satu/banyak) | PR #10 |
+| 4g | Nilai & Perkembangan (grades.*): input nilai satu kelas sekaligus, ubah draf, detail, terbitkan (satu/banyak) | selesai (PR #10) |
+| 4h | Absensi (abs.*): sesi belajar, buat dari jadwal, sesi tambahan, isi absensi, finalisasi, ubah setelah final, peserta tambahan/pengganti, pengajuan, hak pengganti, log, konfigurasi | selesai (PR #11) |
 | 4 | Halaman modul lainnya | belum |
