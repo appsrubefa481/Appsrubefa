@@ -41,6 +41,7 @@
     "tests/grades.test.ts",
     "tests/abs.test.ts",
     "tests/announce.test.ts",
-    "tests/finance.test.ts"
+    "tests/finance.test.ts",
+    "tests/portal.test.ts"
   ]
 }
