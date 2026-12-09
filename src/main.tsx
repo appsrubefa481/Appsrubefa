@@ -1,0 +1,31 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { ApiError } from '@/services/apiClient';
+import App from './App';
+import './index.css';
+
+const NO_RETRY = new Set(['FORBIDDEN', 'SESSION_EXPIRED', 'UNAUTHENTICATED', 'PASSWORD_CHANGE_REQUIRED', 'VALIDATION_ERROR', 'NOT_FOUND', 'ACTION_NOT_FOUND']);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Apps Script lambat (3–10 detik); data dianggap segar 60 detik untuk mengurangi panggilan ulang.
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+      retry: (count, err) => !(err instanceof ApiError && NO_RETRY.has(err.code)) && count < 1,
+    },
+    mutations: { retry: false },
+  },
+});
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);
