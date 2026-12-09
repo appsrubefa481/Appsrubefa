@@ -98,11 +98,15 @@ export const akunOrtu = {
   create: (id: string) => call<AkunBaru>('parents.account.create', { id }),
 };
 
-/** Teks pesan untuk dikirim ke orang tua (WhatsApp). */
-export function pesanAkun(nama: string, akun: Pick<AkunBaru, 'username' | 'email' | 'password_awal'>, alamat: string): string {
+/** Data akun yang ditampilkan sekali (orang tua atau pengajar). */
+export type DataAkun = Pick<AkunBaru, 'username' | 'email' | 'password_awal'>;
+export type JenisAkun = 'ORANG_TUA' | 'PENGAJAR';
+
+/** Teks pesan untuk dikirim ke pemilik akun (WhatsApp). */
+export function pesanAkun(nama: string, akun: DataAkun, alamat: string, jenis: JenisAkun = 'ORANG_TUA'): string {
   return [
     `Yth. ${nama},`,
-    'akun portal orang tua Rumah Belajar Fatihah sudah dibuat.',
+    jenis === 'PENGAJAR' ? 'akun pengajar Rumah Belajar Fatihah sudah dibuat.' : 'akun portal orang tua Rumah Belajar Fatihah sudah dibuat.',
     '',
     `Alamat: ${alamat}`,
     `Username: ${akun.username}${akun.email ? ` (atau email ${akun.email})` : ''}`,
