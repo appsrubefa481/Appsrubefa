@@ -100,17 +100,17 @@ export const akunOrtu = {
 
 /** Data akun yang ditampilkan sekali (orang tua atau pengajar). */
 export type DataAkun = Pick<AkunBaru, 'username' | 'email' | 'password_awal'>;
-export type JenisAkun = 'ORANG_TUA' | 'PENGAJAR';
+export type JenisAkun = 'ORANG_TUA' | 'PENGAJAR' | 'UMUM' | 'RESET';
 
 /** Teks pesan untuk dikirim ke pemilik akun (WhatsApp). */
 export function pesanAkun(nama: string, akun: DataAkun, alamat: string, jenis: JenisAkun = 'ORANG_TUA'): string {
   return [
     `Yth. ${nama},`,
-    jenis === 'PENGAJAR' ? 'akun pengajar Rumah Belajar Fatihah sudah dibuat.' : 'akun portal orang tua Rumah Belajar Fatihah sudah dibuat.',
+    jenis === 'PENGAJAR' ? 'akun pengajar Rumah Belajar Fatihah sudah dibuat.' : jenis === 'UMUM' ? 'akun Rumah Belajar Fatihah Anda sudah dibuat.' : jenis === 'RESET' ? 'password akun Rumah Belajar Fatihah Anda sudah direset.' : 'akun portal orang tua Rumah Belajar Fatihah sudah dibuat.',
     '',
     `Alamat: ${alamat}`,
     `Username: ${akun.username}${akun.email ? ` (atau email ${akun.email})` : ''}`,
-    `Password awal: ${akun.password_awal}`,
+    `${jenis === 'RESET' ? 'Password sementara' : 'Password awal'}: ${akun.password_awal}`,
     '',
     'Saat login pertama Anda akan diminta mengganti password. Mohon jangan bagikan password kepada orang lain.',
   ].join('\n');
