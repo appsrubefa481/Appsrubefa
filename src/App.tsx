@@ -52,6 +52,7 @@ const OpsIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((
 const FinanceIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.FinanceIntelPage })));
 const AccountAdminPage = lazy(() => import('@/pages/admin/AccountAdminPage').then((m) => ({ default: m.AccountAdminPage })));
 const AiSettingsPage = lazy(() => import('@/pages/admin/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
+const AccessSettingsPage = lazy(() => import('@/pages/admin/AccessSettingsPage').then((m) => ({ default: m.AccessSettingsPage })));
 const PortalExamPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalExamPage })));
 const PortalTkaPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalTkaPage })));
 const PortalResultsPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalResultsPage })));
@@ -102,6 +103,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/sistem/ai': AiAnalysisPage,
   '/sistem/akun': AccountAdminPage,
   '/sistem/ai/pengaturan': AiSettingsPage,
+  '/sistem/hak-akses': AccessSettingsPage,
   '/data/pengajar': TeachersPage,
   '/akademik/kelas': ClassesPage,
   '/akademik/jadwal': SchedulesPage,

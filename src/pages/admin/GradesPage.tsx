@@ -81,6 +81,8 @@ export function GradesPage() {
   const bolehTambah = can('NILAI', 'tambah');
   const bolehUbah = can('NILAI', 'ubah');
   const bolehTerbit = can('NILAI', 'verifikasi');
+  // Revisi nilai terbit (Batch 20a, grades.revise): backend hanya mengizinkan ADMIN/SUPERADMIN dengan izin NILAI.ubah.
+  const bolehRevisi = bolehUbah && (user?.role === 'SUPERADMIN' || user?.role === 'ADMIN');
 
   const [cari, setCari] = useState('');
   const [fKelas, setFKelas] = useState('');
@@ -91,6 +93,8 @@ export function GradesPage() {
   const [lihat, setLihat] = useState<Nilai | null>(null);
   const [edit, setEdit] = useState<Nilai | null>(null);
   const [formUbah, setFormUbah] = useState<FormUbah | null>(null);
+  const [revisi, setRevisi] = useState(false);
+  const [alasanRevisi, setAlasanRevisi] = useState('');
   const [terbit, setTerbit] = useState<Nilai[] | null>(null);
   // input massal
   const [input, setInput] = useState(false);
@@ -216,13 +220,15 @@ export function GradesPage() {
     if (!formUbah.tanggal_penilaian) throw new Error('Isi tanggal penilaian.');
     const data = perubahanNilai(keFormUbah(edit), formUbah);
     if (!Object.keys(data).length) return setEdit(null);
+    if (revisi && alasanRevisi.trim().length < 5) throw new Error('Tulis alasan revisi (minimal 5 karakter).');
     try {
-      await gradeCrud.update(edit.nilai_id, data);
+      if (revisi) await gradeCrud.revise(edit.nilai_id, data, alasanRevisi.trim());
+      else await gradeCrud.update(edit.nilai_id, data);
     } catch (e) {
       throw new Error(errorMessage(e));
     }
     setEdit(null);
-    await segarkan('Penilaian diperbarui.');
+    await segarkan(revisi ? 'Nilai terbit direvisi dan tercatat di audit log.' : 'Penilaian diperbarui.');
   }
 
   const angkaTampil = (n: Baris) => (n.nilai === '' || n.nilai === undefined ? '-' : `${n.nilai}/${n.nilai_maksimal ?? '?'}`);
@@ -239,7 +245,10 @@ export function GradesPage() {
     <div className="flex flex-wrap justify-end gap-2">
       <Button variant="ghost" size="sm" onClick={() => setLihat(n)} aria-label={`Lihat penilaian ${n.nama_siswa} ${n.materi ?? ''}`}><Eye className="h-4 w-4" aria-hidden="true" /> Lihat</Button>
       {n.status === 'DRAFT' && bolehUbah && (
-        <Button variant="secondary" size="sm" onClick={() => { setFormUbah(keFormUbah(n)); setEdit(n); }} aria-label={`Ubah penilaian ${n.nama_siswa} ${n.materi ?? ''}`}><Pencil className="h-4 w-4" aria-hidden="true" /> Ubah</Button>
+        <Button variant="secondary" size="sm" onClick={() => { setRevisi(false); setFormUbah(keFormUbah(n)); setEdit(n); }} aria-label={`Ubah penilaian ${n.nama_siswa} ${n.materi ?? ''}`}><Pencil className="h-4 w-4" aria-hidden="true" /> Ubah</Button>
+      )}
+      {n.status === 'DIPUBLIKASIKAN' && bolehRevisi && (
+        <Button variant="secondary" size="sm" onClick={() => { setRevisi(true); setAlasanRevisi(''); setFormUbah(keFormUbah(n)); setEdit(n); }} aria-label={`Revisi penilaian ${n.nama_siswa} ${n.materi ?? ''}`}><Pencil className="h-4 w-4" aria-hidden="true" /> Revisi</Button>
       )}
       {n.status === 'DRAFT' && bolehTerbit && (
         <Button size="sm" onClick={() => setTerbit([n])} aria-label={`Publikasikan penilaian ${n.nama_siswa} ${n.materi ?? ''}`}><Send className="h-4 w-4" aria-hidden="true" /> Terbitkan</Button>
@@ -368,9 +377,14 @@ export function GradesPage() {
       </FormModal>
 
       {/* ---------- ubah satu penilaian ---------- */}
-      <FormModal open={!!edit} title="Ubah penilaian" description={edit ? `${namaSiswa.get(edit.siswa_id) ?? edit.siswa_id} – ${nk(edit.kelas_id)}` : undefined} onClose={() => setEdit(null)} onSubmit={simpanUbah}>
+      <FormModal open={!!edit} title={revisi ? 'Revisi nilai terbit' : 'Ubah penilaian'} submitLabel={revisi ? 'Simpan revisi' : 'Simpan'} description={edit ? `${namaSiswa.get(edit.siswa_id) ?? edit.siswa_id} – ${nk(edit.kelas_id)}${revisi ? '. Nilai ini sudah dilihat orang tua; perubahan langsung tampil dan dicatat di audit log.' : ''}` : undefined} onClose={() => setEdit(null)} onSubmit={simpanUbah}>
         {formUbah && (
           <>
+            {revisi && (
+              <Field label="Alasan revisi *" hint="Contoh: salah ketik nilai, salah pilih materi.">
+                {(id) => <Input id={id} value={alasanRevisi} onChange={(e) => setAlasanRevisi(e.target.value)} maxLength={200} />}
+              </Field>
+            )}
             <div className="grid gap-4 min-[480px]:grid-cols-2">
               <Field label="Tanggal penilaian *">{(id) => <Input id={id} type="date" value={formUbah.tanggal_penilaian} onChange={ubahField('tanggal_penilaian')} />}</Field>
               <Field label="Jenis penilaian">

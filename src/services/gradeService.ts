@@ -7,7 +7,8 @@ import { call } from './apiClient';
  *  - grades.create   : { data } wajib siswa_id, kelas_id, pengajar_id (semua AKTIF), siswa terdaftar AKTIF di kelas itu,
  *                      jenis_penilaian (JENIS_NILAI), tanggal_penilaian, nilai 0..nilai_maksimal (> 0). Status awal DRAFT.
  *  - grades.update   : { id, data } – hanya penilaian DRAFT; field GRADE_FIELDS kecuali siswa/kelas/pengajar.
- *  - grades.publish  : { id } – izin VERIFIKASI menu NILAI; DRAFT → DIPUBLIKASIKAN (tidak bisa dibatalkan / diubah lagi).
+ *  - grades.publish  : { id } – izin VERIFIKASI menu NILAI; DRAFT → DIPUBLIKASIKAN.
+ *  - grades.revise   : { id, data, alasan } – Batch 20a: ubah nilai yang sudah terbit (ADMIN/SUPERADMIN, wajib alasan).
  * PENGAJAR hanya boleh membuat penilaian untuk kelas yang diampunya dan atas namanya sendiri (DataScope).
  */
 export const JENIS_NILAI = ['LATIHAN', 'EVALUASI', 'LAPORAN_PERKEMBANGAN', 'AKHIR_PROGRAM'] as const;
@@ -46,6 +47,8 @@ export const gradeCrud = {
   create: (data: NilaiInput) => call<{ nilai_id: string }>('grades.create', { data }),
   update: (id: string, data: NilaiInput) => call<{ nilai_id: string }>('grades.update', { id, data }),
   publish: (id: string) => call<{ nilai_id: string }>('grades.publish', { id }),
+  /** Batch 20a: revisi nilai yang sudah DIPUBLIKASIKAN (ADMIN/SUPERADMIN, alasan ≥ 5 karakter, tercatat di audit log). */
+  revise: (id: string, data: NilaiInput, alasan: string) => call<{ nilai_id: string }>('grades.revise', { id, data, alasan }),
 };
 
 /** Persentase nilai terhadap maksimal (dibulatkan), atau null. */

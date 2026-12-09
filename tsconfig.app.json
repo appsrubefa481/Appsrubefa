@@ -45,6 +45,7 @@
     "tests/portal.test.ts",
     "tests/sistem.test.ts",
     "tests/exam.test.ts",
-    "tests/assessment.test.ts"
+    "tests/assessment.test.ts",
+    "tests/settings.test.ts"
   ]
 }

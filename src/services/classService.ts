@@ -1,4 +1,4 @@
-import { call } from './apiClient';
+import { ApiError, call } from './apiClient';
 import type { Kelas } from '@/types/entities';
 
 /**
@@ -82,8 +82,14 @@ export const relasiKelasCrud = {
 };
 
 export const programService = {
-  /** Program dari konfigurasi absensi (berisi semua program aktif saat absensi dipasang). */
+  /** Program aktif dari programs.list (Batch 20a); bila rute belum dipasang, dari konfigurasi absensi. */
   list: async (): Promise<Program[]> => {
+    try {
+      const p = await call<unknown>('programs.list');
+      if (Array.isArray(p)) return (p as Program[]).filter((x) => x.program_id);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.code === 'ACTION_NOT_FOUND')) throw e;
+    }
     const d = await call<{ konfigurasi?: Program[] }>('abs.config.get');
     const out = new Map<string, Program>();
     (d?.konfigurasi ?? []).forEach((p) => { if (p.program_id) out.set(String(p.program_id), p); });
