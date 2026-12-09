@@ -44,6 +44,7 @@
     "tests/finance.test.ts",
     "tests/portal.test.ts",
     "tests/sistem.test.ts",
-    "tests/exam.test.ts"
+    "tests/exam.test.ts",
+    "tests/assessment.test.ts"
   ]
 }

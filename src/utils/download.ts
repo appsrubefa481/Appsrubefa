@@ -40,3 +40,12 @@ export function cekBerkas(f: File | null, ext: string[] = ['jpg', 'jpeg', 'png',
   if (f.size > MAKS_UNGGAH_BYTE) return 'Ukuran berkas maksimal 3 MB.';
   return '';
 }
+
+/** Unduh teks (mis. CSV dari backend) sebagai berkas; BOM ditambahkan agar Excel membaca UTF-8. */
+export function unduhTeks(isi: string, nama: string, mime = 'text/plain;charset=utf-8'): void {
+  const blob = new Blob([/csv/i.test(mime) ? '﻿' : '', isi], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nama; document.body.appendChild(a); a.click(); a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
