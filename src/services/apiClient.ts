@@ -63,7 +63,8 @@ export async function call<T>(action: string, payload: Record<string, unknown> =
   try {
     raw = await res.json();
   } catch {
-    throw new ApiError('Respons server tidak dapat dibaca.', 'UPSTREAM_ERROR', action);
+    // Biasanya fungsi /api/rpc di Vercel gagal berjalan (mis. APPS_SCRIPT_URL belum diisi lalu belum redeploy).
+    throw new ApiError(`Respons server tidak dapat dibaca (HTTP ${res.status}). Hubungi admin sistem.`, 'UPSTREAM_ERROR', action);
   }
 
   try {

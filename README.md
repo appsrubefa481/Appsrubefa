@@ -19,8 +19,7 @@ Browser (React SPA)  ──POST /api/rpc {action, payload}──►  Vercel Func
 ## Struktur folder
 
 ```
-api/rpc.ts              Vercel Function (proxy)
-api/_lib/rpc.ts         logika proxy (dipakai juga oleh dev server)
+api/rpc.ts              Vercel Function (proxy); logikanya dipakai juga oleh dev server
 src/config/navigation.ts  peta menu ↔ kode_menu MASTER_HAK_AKSES
 src/services/           apiClient.ts (satu pintu), authService.ts, ...
 src/contexts/           AuthContext (sesi, menu, izin)
