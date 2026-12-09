@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, UserX } from 'lucide-react';
+import { KeyRound, Pencil, Plus, UserX } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Field, Input, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, FormModal } from '@/components/shared/Dialogs';
 import { DataTable, Pagination, SearchBar, type Column } from '@/components/tables/ListTools';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
-import { PENGAJAR_FIELDS, teacherCrud, type PengajarInput, type PengajarLengkap } from '@/services/teacherService';
+import { akunPengajar, PENGAJAR_FIELDS, teacherCrud, type AkunPengajarBaru, type PengajarInput, type PengajarLengkap } from '@/services/teacherService';
+import { AkunBaruDialog } from '@/components/shared/AkunBaruDialog';
 import { classService } from '@/services/dashboardServices';
 import { errorMessage } from '@/services/apiClient';
 import { bagianTanggal } from '@/utils/dates';
@@ -64,6 +65,7 @@ export function TeachersPage() {
   const bolehTambah = kelola && can('PENGAJAR', 'tambah');
   const bolehUbah = kelola && can('PENGAJAR', 'ubah');
   const bolehNonaktif = kelola && can('PENGAJAR', 'hapus');
+  const bolehAkun = kelola && can('PENGAJAR', 'tambah');
 
   const [cari, setCari] = useState('');
   const [page, setPage] = useState(1);
@@ -72,6 +74,8 @@ export function TeachersPage() {
   const [edit, setEdit] = useState<PengajarLengkap | null>(null);
   const [nonaktif, setNonaktif] = useState<PengajarLengkap | null>(null);
   const [notice, setNotice] = useState('');
+  const [akunUntuk, setAkunUntuk] = useState<PengajarLengkap | null>(null);
+  const [akunBaru, setAkunBaru] = useState<{ akun: AkunPengajarBaru; nama: string } | null>(null);
 
   const kelasPer = useMemo(() => {
     const m = new Map<string, string[]>();
@@ -138,12 +142,17 @@ export function TeachersPage() {
     { key: 'akun', header: 'Akun login', cell: akun },
   ];
 
-  const aksi = bolehUbah || bolehNonaktif
+  const aksi = bolehUbah || bolehNonaktif || bolehAkun
     ? (g: PengajarLengkap) => (
         <div className="flex flex-wrap justify-end gap-2">
           {bolehUbah && (
             <Button variant="secondary" size="sm" onClick={() => { setForm(keForm(g)); setEdit(g); }} aria-label={`Ubah ${g.nama_lengkap}`}>
               <Pencil className="h-4 w-4" aria-hidden="true" /> Ubah
+            </Button>
+          )}
+          {bolehAkun && !g.login_user_id && (
+            <Button variant="secondary" size="sm" onClick={() => setAkunUntuk(g)} aria-label={`Buat akun login ${g.nama_lengkap}`}>
+              <KeyRound className="h-4 w-4" aria-hidden="true" /> Buat akun
             </Button>
           )}
           {bolehNonaktif && (
@@ -223,8 +232,29 @@ export function TeachersPage() {
           <Pagination page={hal.page} pageCount={hal.pageCount} total={tersaring.length} onPage={setPage} />
         </>
       )}
-      <p className="text-xs text-ink-muted">Daftar ini hanya menampilkan pengajar AKTIF (aturan backend). Akun login pengajar saat ini dibuat lewat pendaftaran yang disetujui SUPERADMIN.</p>
+      <p className="text-xs text-ink-muted">Daftar ini hanya menampilkan pengajar AKTIF (aturan backend). Akun login pengajar bisa dibuat lewat tombol "Buat akun"; pengajar hanya melihat kelas yang diampunya.</p>
 
+      <AkunBaruDialog akun={akunBaru?.akun ?? null} nama={akunBaru?.nama ?? ''} jenis="PENGAJAR" onClose={() => setAkunBaru(null)} />
+      <ConfirmationDialog
+        open={!!akunUntuk}
+        title="Buat akun login?"
+        message={<>Akun untuk <b>{akunUntuk?.nama_lengkap}</b> akan dibuat dengan username <b>{String(akunUntuk?.kode_pengajar || '').toLowerCase() || 'dari kode pengajar'}</b>{akunUntuk?.email ? <> (email <b>{akunUntuk.email}</b> juga bisa dipakai login)</> : ''}. Password awal tampil sekali setelah ini dan wajib diganti saat login pertama.{akunUntuk && !kelasPer.get(akunUntuk.pengajar_id)?.length ? <><br /><br />Pengajar ini belum mengampu kelas, jadi belum ada data siswa yang tampil sampai ia ditetapkan sebagai pengajar kelas.</> : null}</>}
+        confirmLabel="Buat akun"
+        onClose={() => setAkunUntuk(null)}
+        onConfirm={async () => {
+          if (!akunUntuk) return;
+          let akun: AkunPengajarBaru;
+          try {
+            akun = await akunPengajar.create(akunUntuk.pengajar_id);
+          } catch (e) {
+            throw new Error(errorMessage(e));
+          }
+          const nama = akunUntuk.nama_lengkap;
+          setAkunUntuk(null);
+          setAkunBaru({ akun, nama });
+          await segarkan(`Akun login ${nama} dibuat (username ${akun.username}).`);
+        }}
+      />
       <FormModal open={tambah} title="Tambah pengajar" onClose={() => setTambah(false)} onSubmit={simpanTambah}>{formulir}</FormModal>
       <FormModal open={!!edit} title="Ubah data pengajar" description={edit?.kode_pengajar ? `Kode ${edit.kode_pengajar}` : undefined} onClose={() => setEdit(null)} onSubmit={simpanUbah}>{formulir}</FormModal>
       <ConfirmationDialog

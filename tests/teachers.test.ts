@@ -24,3 +24,10 @@ describe('formulir pengajar (sejalan pengajar.gs)', () => {
     expect(dataPengajar({ ...awal, keahlian_utama: '' }, 'ubah', awal)).toEqual({ keahlian_utama: '' });
   });
 });
+
+import { pesanAkun } from '@/services/parentService';
+describe('pesan akun pengajar', () => {
+  it('menyebut akun pengajar', () => {
+    expect(pesanAkun('Ust. Rahma', { username: 'pgr-1', password_awal: 'Ab3xYz9kLm' }, 'https://x', 'PENGAJAR')).toMatch(/akun pengajar/);
+  });
+});
