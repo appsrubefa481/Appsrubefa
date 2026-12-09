@@ -92,4 +92,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4j | Keuangan bagian 1: Tagihan dengan rincian (invoices.*), Pembayaran: catat, verifikasi, tolak, lihat bukti, unduh kwitansi (payments.*), E-Kwitansi, Rekening (bank_accounts.*) | selesai (PR #13) |
 | 4k | Keuangan bagian 2: Pengeluaran (draf, setujui, batal, bukti), Kas & Saldo (mutasi manual, transfer antar akun, batal), Laporan Keuangan (laba rugi, neraca, neraca saldo, buku besar, cetak), Jurnal Umum, Daftar Akun | selesai (PR #14) |
 | 4l | Portal orang tua & siswa: Profil, Jadwal (mingguan + pertemuan mendatang), Absensi (rekap & riwayat), Perkembangan (nilai terbit), Hak Pengganti, Tagihan + kirim bukti transfer (payments.proof.*) | selesai (PR #15) |
+| 4m | Intelligence Siswa (status risiko, penanda, per kelas, detail), Intelligence Operasional (kapasitas kelas, beban pengajar, bentrok jadwal), Intelligence Keuangan (arus kas, koleksi, umur piutang, penunggak) | selesai (PR #16) |
 | 4 | Halaman modul lainnya | belum |
