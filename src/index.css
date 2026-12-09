@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens RUBEFA (Tahap 2). Format "R G B" agar mendukung opacity Tailwind. */
+:root {
+  --primary: 91 60 196;          /* #5B3CC4 */
+  --primary-dark: 57 32 120;     /* #392078 */
+  --secondary: 66 99 213;        /* #4263D5 */
+  --background: 247 248 252;     /* #F7F8FC */
+  --surface: 255 255 255;        /* #FFFFFF */
+  --ink: 37 38 58;               /* #25263A */
+  --ink-muted: 107 110 130;      /* #6B6E82 - teks sekunder (kontras 4,9:1) */
+  --ink-soft: 133 137 154;       /* #85889A - hanya ikon/garis */
+  --line: 232 233 242;           /* #E8E9F2 */
+  --line-strong: 217 219 231;    /* #D9DBE7 */
+  --lavender: 239 235 253;       --lavender-icon: 109 78 219;
+  --softblue: 232 240 254;       --softblue-icon: 59 111 224;
+  --mint: 229 246 239;           --mint-icon: 30 158 106;
+  --peach: 255 240 230;          --peach-icon: 240 122 43;
+  --softpink: 253 234 241;       --softpink-icon: 224 72 124;
+  --softyellow: 255 247 221;     --softyellow-icon: 201 151 0;
+  --success: 19 122 80;          --success-bg: 229 246 239;
+  --warning: 180 82 15;          --warning-bg: 255 240 230;
+  --danger: 180 35 24;           --danger-bg: 253 236 236;
+  --info: 42 85 196;             --info-bg: 232 240 254;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-background font-sans text-ink antialiased;
+}
+:focus-visible {
+  outline: 2px solid rgb(var(--primary));
+  outline-offset: 2px;
+}
