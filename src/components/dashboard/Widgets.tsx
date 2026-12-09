@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { UseQueryResult } from '@tanstack/react-query';
+import type { DataState } from '@/hooks/useDashboardData';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import { Icon } from '@/components/shared/Icon';
@@ -66,7 +66,7 @@ export function StatisticCard({
 }
 
 /** Kartu statistik yang mengikuti status satu query. */
-export function QueryStat<T>({ q, render, ...rest }: { q: UseQueryResult<T>; render: (d: T) => { value: ReactNode; note?: ReactNode } } & Omit<Parameters<typeof StatisticCard>[0], 'value' | 'note' | 'loading' | 'error'>) {
+export function QueryStat<T>({ q, render, ...rest }: { q: DataState<T>; render: (d: T) => { value: ReactNode; note?: ReactNode } } & Omit<Parameters<typeof StatisticCard>[0], 'value' | 'note' | 'loading' | 'error'>) {
   const r = q.data !== undefined ? render(q.data) : { value: '-' };
   return <StatisticCard {...rest} value={r.value} note={r.note} loading={q.isLoading} error={q.isError} />;
 }
@@ -84,7 +84,7 @@ export function SectionCard({ title, action, children, className }: { title: str
   );
 }
 
-export function QueryBody<T>({ q, empty, isEmpty, children }: { q: UseQueryResult<T>; empty: string; isEmpty?: (d: T) => boolean; children: (d: T) => ReactNode }) {
+export function QueryBody<T>({ q, empty, isEmpty, children }: { q: DataState<T>; empty: string; isEmpty?: (d: T) => boolean; children: (d: T) => ReactNode }) {
   if (q.isLoading)
     return (
       <div className="flex flex-col gap-2.5" role="status" aria-label="Memuat">

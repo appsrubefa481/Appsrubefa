@@ -30,6 +30,7 @@
   "include": [
     "src",
     "tests/frontend.test.ts",
-    "tests/dashboard.test.ts"
+    "tests/dashboard.test.ts",
+    "tests/summary.test.ts"
   ]
 }
