@@ -45,6 +45,19 @@ export function unwrap<T>(action: string, raw: unknown): T {
 const DEFAULT_TIMEOUT_MS = 60_000;
 
 export async function call<T>(action: string, payload: Record<string, unknown> = {}, opts: { signal?: AbortSignal } = {}): Promise<T> {
+  const env = await callEnvelope<T>(action, payload, opts);
+  return env.data;
+}
+
+/**
+ * Seperti call(), tetapi mengembalikan seluruh amplop respons.
+ * Dibutuhkan modul lama yang menaruh field di luar `data` (mis. cash.balance → total_saldo).
+ */
+export async function callEnvelope<T>(
+  action: string,
+  payload: Record<string, unknown> = {},
+  opts: { signal?: AbortSignal } = {},
+): Promise<{ data: T } & Record<string, unknown>> {
   let res: Response;
   try {
     res = await fetch('/api/rpc', {
@@ -68,7 +81,8 @@ export async function call<T>(action: string, payload: Record<string, unknown> =
   }
 
   try {
-    return unwrap<T>(action, raw);
+    const data = unwrap<T>(action, raw);
+    return { ...(raw as Record<string, unknown>), data };
   } catch (err) {
     if (err instanceof ApiError) {
       if (SESSION_CODES.has(err.code)) sessionListeners.forEach((fn) => fn(err));

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ALL_NAV_ITEMS, canSee, isPortalRole, type NavItem } from '@/config/navigation';
@@ -8,7 +8,13 @@ import { ComingSoon, ErrorState, FullPageLoader } from '@/components/shared/Stat
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
 import { ChangePasswordPage } from '@/pages/auth/ChangePasswordPage';
-import { AccountPage, NotFoundPage, PortalHome, StaffHome } from '@/pages/common/HomePages';
+import { AccountPage, NotFoundPage } from '@/pages/common/HomePages';
+// Dashboard dimuat terpisah (berisi pustaka grafik) agar halaman login tetap ringan.
+const AdminDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.AdminDashboard })));
+const FinanceDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.FinanceDashboard })));
+const TeacherDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.TeacherDashboard })));
+const ParentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.ParentDashboard })));
+const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
 function SessionGate({ children }: { children: ReactNode }) {
   const { status, loadError, reload } = useAuth();
@@ -38,6 +44,35 @@ function ModulePage({ item }: { item: NavItem }) {
   return <ComingSoon title={item.label} />;
 }
 
+/** Dashboard sesuai role (Tahap 3b). */
+function RoleDashboard() {
+  return (
+    <Suspense fallback={<FullPageLoader label="Memuat dashboard..." />}>
+      <RoleDashboardInner />
+    </Suspense>
+  );
+}
+
+function RoleDashboardInner() {
+  const { user } = useAuth();
+  switch (user?.role) {
+    case 'SUPERADMIN':
+      return <AdminDashboard withFinance />;
+    case 'ADMIN':
+      return <AdminDashboard withFinance={false} />;
+    case 'ADMIN_KEUANGAN':
+      return <FinanceDashboard />;
+    case 'PENGAJAR':
+      return <TeacherDashboard />;
+    case 'ORANG_TUA':
+      return <ParentDashboard />;
+    case 'SISWA':
+      return <StudentDashboard />;
+    default:
+      return <NotFoundPage />;
+  }
+}
+
 function PortalPage({ children }: { children: ReactNode }) {
   return <div className="px-5 py-8">{children}</div>;
 }
@@ -51,7 +86,7 @@ function ProtectedApp() {
   return (
     <Routes>
       <Route element={portal ? <PortalLayout /> : <StaffLayout />}>
-        <Route index element={portal ? <PortalHome /> : <StaffHome />} />
+        <Route index element={<RoleDashboard />} />
         <Route path="ganti-password" element={<ChangePasswordPage />} />
         <Route path="akun" element={<AccountPage />} />
         {items.map((i) => (
