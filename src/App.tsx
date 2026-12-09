@@ -14,6 +14,7 @@ const AdminDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((
 const FinanceDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.FinanceDashboard })));
 const TeacherDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.TeacherDashboard })));
 const ParentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.ParentDashboard })));
+const StudentsPage = lazy(() => import('@/pages/admin/StudentsPage').then((m) => ({ default: m.StudentsPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -41,6 +42,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 /** Halaman modul yang sudah dibangun; selain ini tampil "sedang dibangun". */
 const BUILT_PAGES: Record<string, ComponentType> = {
   '/portal/pembayaran': PaymentsPage,
+  '/data/siswa': StudentsPage,
 };
 
 /** Halaman modul: hanya tampil bila menu diizinkan (tampilan saja; backend tetap memeriksa). */
