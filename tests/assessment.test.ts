@@ -54,3 +54,15 @@ describe('TKA (sejalan TBS.TRANSISI)', () => {
     expect(aksiTka('DITERBITKAN', true)).toEqual(['archive']);
   });
 });
+
+import { validasiAturan } from '@/pages/admin/AssessmentPages3';
+describe('pengaturan assessment (sejalan asmCfgValidasi_)', () => {
+  it('validasi', () => {
+    expect(validasiAturan('ambang_penguasaan', '75')).toBe('');
+    expect(validasiAturan('ambang_penguasaan', '150')).toMatch(/1–100/);
+    expect(validasiAturan('toleransi_timer_detik', '0')).toBe('');
+    expect(validasiAturan('wajib_persetujuan_guru', 'YA')).toMatch(/ya atau tidak/);
+    expect(validasiAturan('mcma_mode_default', 'PARTIAL_PENALTI')).toBe('');
+    expect(validasiAturan('x', '1')).toMatch(/tidak dikenal/);
+  });
+});
