@@ -68,6 +68,7 @@ const ReferencePage = lazy(() => import('@/pages/admin/AssessmentPages3').then((
 const AsmSettingsPage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.AsmSettingsPage })));
 const AsmReportPage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.AsmReportPage })));
 const GeneratorPage = lazy(() => import('@/pages/admin/GeneratorPage').then((m) => ({ default: m.GeneratorPage })));
+const ProgramPage = lazy(() => import('@/pages/admin/ProgramPage').then((m) => ({ default: m.ProgramPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -114,6 +115,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/absensi/log': AbsLogPage,
   '/absensi/konfigurasi': AbsConfigPage,
   '/data/relasi-kelas': StudentClassPage,
+  '/akademik/program': ProgramPage,
   '/keuangan/tagihan': InvoicesPage,
   '/keuangan/invoice': InvoicesPage,
   '/keuangan/pembayaran': FinancePaymentsPage,
