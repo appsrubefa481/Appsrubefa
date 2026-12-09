@@ -31,6 +31,10 @@ const AnnouncementsPage = lazy(() => import('@/pages/admin/AnnouncementsPage').t
 const PortalAnnouncementsPage = lazy(() => import('@/pages/admin/AnnouncementsPage').then((m) => ({ default: m.PortalAnnouncementsPage })));
 const TeachersPage = lazy(() => import('@/pages/admin/TeachersPage').then((m) => ({ default: m.TeachersPage })));
 const AiAnalysisPage = lazy(() => import('@/pages/admin/AiAnalysisPage').then((m) => ({ default: m.AiAnalysisPage })));
+const InvoicesPage = lazy(() => import('@/pages/admin/FinancePages').then((m) => ({ default: m.InvoicesPage })));
+const FinancePaymentsPage = lazy(() => import('@/pages/admin/FinancePages').then((m) => ({ default: () => <m.FinancePaymentsPage /> })));
+const ReceiptsPage = lazy(() => import('@/pages/admin/FinancePages').then((m) => ({ default: m.ReceiptsPage })));
+const RekeningPage = lazy(() => import('@/pages/admin/FinancePages').then((m) => ({ default: m.RekeningPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -75,6 +79,11 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/absensi/log': AbsLogPage,
   '/absensi/konfigurasi': AbsConfigPage,
   '/data/relasi-kelas': StudentClassPage,
+  '/keuangan/tagihan': InvoicesPage,
+  '/keuangan/invoice': InvoicesPage,
+  '/keuangan/pembayaran': FinancePaymentsPage,
+  '/keuangan/kwitansi': ReceiptsPage,
+  '/keuangan/rekening': RekeningPage,
 };
 
 /** Halaman modul: hanya tampil bila menu diizinkan (tampilan saja; backend tetap memeriksa). */
