@@ -90,4 +90,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4h | Absensi (abs.*): sesi belajar, buat dari jadwal, sesi tambahan, isi absensi, finalisasi, ubah setelah final, peserta tambahan/pengganti, pengajuan, hak pengganti, log, konfigurasi | selesai (PR #11) |
 | 4i | Pengumuman (announcements.*): buat/ubah/nonaktifkan, target per kelas, lampiran; portal pengumuman | selesai (PR #12) |
 | 4j | Keuangan bagian 1: Tagihan dengan rincian (invoices.*), Pembayaran: catat, verifikasi, tolak, lihat bukti, unduh kwitansi (payments.*), E-Kwitansi, Rekening (bank_accounts.*) | selesai (PR #13) |
+| 4k | Keuangan bagian 2: Pengeluaran (draf, setujui, batal, bukti), Kas & Saldo (mutasi manual, transfer antar akun, batal), Laporan Keuangan (laba rugi, neraca, neraca saldo, buku besar, cetak), Jurnal Umum, Daftar Akun | selesai (PR #14) |
 | 4 | Halaman modul lainnya | belum |

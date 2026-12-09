@@ -52,3 +52,41 @@ describe('rekening (sejalan Rekening.gs)', () => {
     expect(validasiRekening({ ...f, urutan: '0' })).toMatch(/Urutan/);
   });
 });
+
+import { rekeningAkunKas, rekeningUntuk, validasiMutasi, validasiPengeluaran, validasiTransfer } from '@/pages/admin/FinancePages2';
+const rek = [
+  { rekening_id: 'R1', nama_bank: 'BCA', nomor_rekening: '1', jenis_pembayaran: 'BANK', status_aktif: true },
+  { rekening_id: 'R2', nama_bank: 'Bank Mandiri', nomor_rekening: '2', jenis_pembayaran: 'BANK', status_aktif: 'TRUE' },
+  { rekening_id: 'R3', nama_bank: 'QRIS', nomor_rekening: '3', jenis_pembayaran: 'QRIS', status_aktif: true },
+  { rekening_id: 'R4', nama_bank: 'BCA lama', nomor_rekening: '4', jenis_pembayaran: 'BANK', status_aktif: false },
+];
+describe('pengeluaran & kas (sejalan Pengeluaran.gs, Kas.gs)', () => {
+  it('rekening sesuai metode', () => {
+    expect(rekeningUntuk(rek, 'TUNAI')).toEqual([]);
+    expect(rekeningUntuk(rek, 'TRANSFER').map((r) => r.rekening_id)).toEqual(['R1', 'R2']);
+    expect(rekeningUntuk(rek, 'QRIS').map((r) => r.rekening_id)).toEqual(['R3']);
+  });
+  it('rekening sesuai akun kas bank', () => {
+    expect(rekeningAkunKas(rek, 'KAS-RUBEFA')).toEqual([]);
+    expect(rekeningAkunKas(rek, 'BANK-BCA').map((r) => r.rekening_id)).toEqual(['R1']);
+    expect(rekeningAkunKas(rek, 'BANK-MANDIRI').map((r) => r.rekening_id)).toEqual(['R2']);
+  });
+  it('validasi pengeluaran', () => {
+    const f = { tanggal_pengeluaran: '2026-12-09', kategori_pengeluaran: 'ATK', deskripsi: 'Kertas', nominal_pengeluaran: '50.000', metode_pembayaran: 'TUNAI', sumber_dana: 'KAS-RUBEFA-1', rekening_id: '', catatan: '' };
+    expect(validasiPengeluaran(f)).toBe('');
+    expect(validasiPengeluaran({ ...f, deskripsi: '' })).toMatch(/Deskripsi/);
+    expect(validasiPengeluaran({ ...f, nominal_pengeluaran: '0' })).toMatch(/Nominal/);
+    expect(validasiPengeluaran({ ...f, metode_pembayaran: 'QRIS' })).toMatch(/rekening/);
+    expect(validasiPengeluaran({ ...f, sumber_dana: 'X' })).toMatch(/Sumber/);
+  });
+  it('validasi mutasi & transfer', () => {
+    const m = { jenis_mutasi: 'PEMASUKAN', akun_kas: 'KAS-RUBEFA', rekening_id: '', nominal: '10000', kategori_mutasi: 'LAINNYA', keterangan: 'Donasi', tanggal_transaksi: '2026-12-09' };
+    expect(validasiMutasi(m)).toBe('');
+    expect(validasiMutasi({ ...m, akun_kas: 'BANK-BCA' })).toMatch(/Rekening/);
+    expect(validasiMutasi({ ...m, keterangan: ' ' })).toMatch(/Keterangan/);
+    const t = { akun_asal: 'KAS-RUBEFA', rekening_asal: '', akun_tujuan: 'BANK-BCA', rekening_tujuan: 'R1', nominal: '1000000', keterangan: '', tanggal_transaksi: '2026-12-09' };
+    expect(validasiTransfer(t)).toBe('');
+    expect(validasiTransfer({ ...t, akun_tujuan: 'KAS-RUBEFA' })).toMatch(/sama/);
+    expect(validasiTransfer({ ...t, rekening_tujuan: '' })).toMatch(/tujuan/);
+  });
+});
