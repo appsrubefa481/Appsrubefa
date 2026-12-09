@@ -40,6 +40,13 @@ const KasPage = lazy(() => import('@/pages/admin/FinancePages2').then((m) => ({ 
 const ReportsPage = lazy(() => import('@/pages/admin/FinancePages2').then((m) => ({ default: m.ReportsPage })));
 const JournalsPage = lazy(() => import('@/pages/admin/FinancePages2').then((m) => ({ default: m.JournalsPage })));
 const AccountsPage = lazy(() => import('@/pages/admin/FinancePages2').then((m) => ({ default: m.AccountsPage })));
+const portal = (n: 'PortalProfilePage' | 'PortalSchedulePage' | 'PortalAttendancePage' | 'PortalGradesPage' | 'PortalRightsPage' | 'PortalInvoicesPage') => lazy(() => import('@/pages/parent/PortalPages').then((m) => ({ default: m[n] })));
+const PortalProfilePage = portal('PortalProfilePage');
+const PortalSchedulePage = portal('PortalSchedulePage');
+const PortalAttendancePage = portal('PortalAttendancePage');
+const PortalGradesPage = portal('PortalGradesPage');
+const PortalRightsPage = portal('PortalRightsPage');
+const PortalInvoicesPage = portal('PortalInvoicesPage');
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -89,6 +96,12 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/keuangan/pembayaran': FinancePaymentsPage,
   '/keuangan/kwitansi': ReceiptsPage,
   '/keuangan/rekening': RekeningPage,
+  '/portal/profil': PortalProfilePage,
+  '/portal/jadwal': PortalSchedulePage,
+  '/portal/absensi': PortalAttendancePage,
+  '/portal/perkembangan': PortalGradesPage,
+  '/portal/hak-pengganti': PortalRightsPage,
+  '/portal/tagihan': PortalInvoicesPage,
   '/keuangan/pengeluaran': ExpensesPage,
   '/keuangan/kas': KasPage,
   '/keuangan/laporan': ReportsPage,
