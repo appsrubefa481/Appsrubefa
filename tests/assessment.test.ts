@@ -42,3 +42,15 @@ describe('paket & penugasan (sejalan asmPkValidasi_ & asmPgBuat_)', () => {
     expect(validasiTugas({ ...t, buka_hasil: 'TANGGAL' })).toMatch(/tanggal/);
   });
 });
+
+import { aksiTka } from '@/pages/admin/TkaAdminPages';
+describe('TKA (sejalan TBS.TRANSISI)', () => {
+  it('aksi per status', () => {
+    expect(aksiTka('DRAFT', false)).toEqual(['validate', 'archive']);
+    expect(aksiTka('DIVALIDASI', false)).toEqual(['validate', 'review', 'archive']);
+    expect(aksiTka('DITINJAU', true)).toEqual(['approve', 'reject']);
+    expect(aksiTka('DITINJAU', false)).toEqual([]);
+    expect(aksiTka('DISETUJUI', true)).toEqual(['publish', 'reject']);
+    expect(aksiTka('DITERBITKAN', true)).toEqual(['archive']);
+  });
+});
