@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 /** Kotak pencarian daftar. */
 export function SearchBar({ value, onChange, placeholder = 'Cari...', label = 'Cari' }: { value: string; onChange: (v: string) => void; placeholder?: string; label?: string }) {
   return (
-    <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-button border border-line bg-surface px-3.5 text-ink-muted focus-within:border-primary">
+    <label className="flex h-11 min-h-11 min-w-0 flex-1 shrink-0 basis-auto items-center gap-2.5 rounded-button border border-line bg-surface px-3.5 text-ink-muted focus-within:border-primary">
       <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
       <span className="sr-only">{label}</span>
       <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-soft" />
