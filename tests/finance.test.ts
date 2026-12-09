@@ -72,7 +72,7 @@ describe('pengeluaran & kas (sejalan Pengeluaran.gs, Kas.gs)', () => {
     expect(rekeningAkunKas(rek, 'BANK-MANDIRI').map((r) => r.rekening_id)).toEqual(['R2']);
   });
   it('validasi pengeluaran', () => {
-    const f = { tanggal_pengeluaran: '2026-12-09', kategori_pengeluaran: 'ATK', deskripsi: 'Kertas', nominal_pengeluaran: '50.000', metode_pembayaran: 'TUNAI', sumber_dana: 'KAS-RUBEFA-1', rekening_id: '', catatan: '' };
+    const f = { tanggal_pengeluaran: '2026-12-09', kategori_pengeluaran: 'ATK', deskripsi: 'Kertas', nominal_pengeluaran: '50.000', metode_pembayaran: 'TUNAI', sumber_dana: 'KAS-RUBEFA', rekening_id: '', catatan: '' };
     expect(validasiPengeluaran(f)).toBe('');
     expect(validasiPengeluaran({ ...f, deskripsi: '' })).toMatch(/Deskripsi/);
     expect(validasiPengeluaran({ ...f, nominal_pengeluaran: '0' })).toMatch(/Nominal/);

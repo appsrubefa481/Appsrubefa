@@ -24,7 +24,9 @@ export const KATEGORI_PENDAPATAN = ['SPP', 'PENDAFTARAN', 'PENJUALAN_BUKU', 'TRY
 export const JENIS_REKENING = ['BANK', 'QRIS', 'E_WALLET', 'LAINNYA'] as const;
 export const KATEGORI_PENGELUARAN = ['GAJI', 'OPERASIONAL', 'ATK', 'SEWA', 'PEMBELIAN', 'PEMASARAN', 'LAINNYA'] as const;
 export const METODE_PENGELUARAN = ['TUNAI', 'TRANSFER', 'QRIS'] as const;
-export const SUMBER_DANA = ['KAS-RUBEFA-1', 'KAS-RUBEFA-2', 'BANK-BCA', 'BANK-MANDIRI'] as const;
+/** Batch 20a: kas tunai hanya KAS-RUBEFA. Data lama KAS-RUBEFA-1/2 dibaca sebagai KAS-RUBEFA (sama dengan backend). */
+export const SUMBER_DANA = ['KAS-RUBEFA', 'BANK-BCA', 'BANK-MANDIRI'] as const;
+export const normalSumberDana = (v: unknown) => { const s = String(v ?? '').trim().toUpperCase(); return s === 'KAS-RUBEFA-1' || s === 'KAS-RUBEFA-2' ? 'KAS-RUBEFA' : s; };
 export const AKUN_KAS = ['KAS-RUBEFA', 'BANK-BCA', 'BANK-MANDIRI'] as const;
 
 export interface TagihanLengkap extends Tagihan { kelas_id?: string; nominal_tagihan?: unknown; potongan?: unknown; catatan?: string }

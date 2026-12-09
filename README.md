@@ -101,4 +101,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4s | Assessment: Mapel & Referensi materi (CP/TP), Pengaturan Assessment (Superadmin), Laporan & Ekspor CSV | selesai (PR #22) |
 | 4t | Generator Soal AI: buat otomatis (≤10 soal, memakai AI Engine) atau prompt manual + impor jawaban; riwayat & lanjutkan proses | selesai (PR #23) |
 | 4u | Program (baca saja, dari abs.config.get + jumlah kelas). Semua menu kini punya halaman | selesai (PR #24) |
+| 4v | Batch 20a: Pengaturan Hak Akses (SUPERADMIN), Program bisa ditambah/diubah, revisi nilai terbit, sumber dana KAS-RUBEFA | selesai (PR #26) |
 | 4 | Halaman modul lainnya | belum |

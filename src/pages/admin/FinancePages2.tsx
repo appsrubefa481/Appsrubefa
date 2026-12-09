@@ -8,7 +8,7 @@ import { DataTable, FilterSelect, Pagination, SearchBar, type Column } from '@/c
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
 import { errorMessage } from '@/services/apiClient';
 import {
-  AKUN_KAS, KATEGORI_PENGELUARAN, METODE_PENGELUARAN, SUMBER_DANA, expenseCrud, kasCrud, ledgerService, rekeningCrud, rupiahBulat,
+  AKUN_KAS, KATEGORI_PENGELUARAN, METODE_PENGELUARAN, SUMBER_DANA, normalSumberDana, expenseCrud, kasCrud, ledgerService, rekeningCrud, rupiahBulat,
   type Akun, type MutasiKas, type Pengeluaran, type Rekening,
 } from '@/services/financeCrud';
 import { BuktiDialog, benar } from '@/pages/admin/FinancePages';
@@ -63,7 +63,7 @@ export function ExpensesPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: [uid, 'expenses.list'], queryFn: expenseCrud.list });
   const rek = useQuery({ queryKey: [uid, 'bank_accounts.list'], queryFn: rekeningCrud.list, enabled: can('REKENING'), retry: false });
-  const kosong: FormPgl = { tanggal_pengeluaran: tanggalJakarta(), kategori_pengeluaran: 'OPERASIONAL', deskripsi: '', nominal_pengeluaran: '', metode_pembayaran: 'TUNAI', sumber_dana: 'KAS-RUBEFA-1', rekening_id: '', catatan: '' };
+  const kosong: FormPgl = { tanggal_pengeluaran: tanggalJakarta(), kategori_pengeluaran: 'OPERASIONAL', deskripsi: '', nominal_pengeluaran: '', metode_pembayaran: 'TUNAI', sumber_dana: 'KAS-RUBEFA', rekening_id: '', catatan: '' };
   const [f, setF] = useState<FormPgl>(kosong);
   const [berkas, setBerkas] = useState<File | null>(null);
   const [tambah, setTambah] = useState(false);
@@ -90,7 +90,7 @@ export function ExpensesPage() {
   const draf = semua.filter((p) => String(p.status_pengeluaran).toUpperCase() === 'DRAFT').length;
   const segarkan = async (p: string) => { setNotice(p); await Promise.all(['expenses.list', 'cash.balance', 'cash.history', 'finance.overview', 'dashboard.summary'].map((k) => qc.invalidateQueries({ queryKey: [uid, k] }))); };
   const set = (k: keyof FormPgl) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value, ...(k === 'metode_pembayaran' ? { rekening_id: '' } : {}) }));
-  const keForm = (p: Pengeluaran): FormPgl => ({ tanggal_pengeluaran: bagianTanggal(p.tanggal_pengeluaran), kategori_pengeluaran: p.kategori_pengeluaran ?? 'LAINNYA', deskripsi: p.deskripsi ?? '', nominal_pengeluaran: String(Number(p.nominal_pengeluaran) || ''), metode_pembayaran: p.metode_pembayaran ?? 'TUNAI', sumber_dana: p.sumber_dana ?? 'KAS-RUBEFA-1', rekening_id: p.rekening_id ?? '', catatan: p.catatan ?? '' });
+  const keForm = (p: Pengeluaran): FormPgl => ({ tanggal_pengeluaran: bagianTanggal(p.tanggal_pengeluaran), kategori_pengeluaran: p.kategori_pengeluaran ?? 'LAINNYA', deskripsi: p.deskripsi ?? '', nominal_pengeluaran: String(Number(p.nominal_pengeluaran) || ''), metode_pembayaran: p.metode_pembayaran ?? 'TUNAI', sumber_dana: normalSumberDana(p.sumber_dana) || 'KAS-RUBEFA', rekening_id: p.rekening_id ?? '', catatan: p.catatan ?? '' });
   const pilihanRek = rekeningUntuk(rek.data ?? [], f.metode_pembayaran);
   const data = () => ({ ...f, deskripsi: f.deskripsi.trim(), catatan: f.catatan.trim(), nominal_pengeluaran: rupiahBulat(f.nominal_pengeluaran), rekening_id: f.metode_pembayaran === 'TUNAI' ? '' : f.rekening_id });
 
@@ -109,7 +109,7 @@ export function ExpensesPage() {
     const extra = id ? await unggah(id) : '';
     const baru = !edit;
     setTambah(false); setEdit(null);
-    await segarkan(`${baru ? 'Pengeluaran dicatat sebagai DRAFT' : 'Pengeluaran diperbarui'} (${formatRupiah(rupiahBulat(f.nominal_pengeluaran))}).${extra}${baru ? ' Setujui agar tercatat di kas dan jurnal.' : ''}`);
+    await segarkan(`${baru ? 'Pengeluaran dicatat sebagai DRAFT' : 'Pengeluaran diperbarui'} (${formatRupiah(rupiahBulat(f.nominal_pengeluaran))}).${extra}${baru ? ' Setujui agar statusnya final.' : ''}`);
   }
 
   const kolom: Column<Pengeluaran>[] = [
@@ -157,7 +157,7 @@ export function ExpensesPage() {
           <Pagination page={hal.page} pageCount={hal.pageCount} total={tersaring.length} onPage={setPage} />
         </>
       )}
-      <p className="text-xs text-ink-muted">Alur: DRAFT → Setujui (kas & jurnal tercatat otomatis). Hanya DRAFT yang bisa diubah atau dibatalkan.</p>
+      <p className="text-xs text-ink-muted">Alur: DRAFT → Setujui. Hanya DRAFT yang bisa diubah atau dibatalkan. Catatan: persetujuan saat ini hanya mengubah status; saldo kas dan jurnal belum ikut tercatat otomatis (catat mutasi kas manual di menu Kas bila perlu).</p>
 
       <FormModal open={tambah || !!edit} title={edit ? 'Ubah pengeluaran' : 'Catat pengeluaran'} description={edit?.nomor_transaksi} onClose={() => { setTambah(false); setEdit(null); }} onSubmit={simpan}>
         <div className="grid gap-4 min-[480px]:grid-cols-2">
@@ -186,9 +186,9 @@ export function ExpensesPage() {
         </Field>
       </FormModal>
       <BuktiDialog judul={`Bukti ${bukti?.nomor_transaksi ?? ''}`} ambil={bukti ? () => expenseCrud.proof(bukti.pengeluaran_id) : null} onClose={() => setBukti(null)} />
-      <ConfirmationDialog open={!!setuju} title="Setujui pengeluaran?" message={<>Pengeluaran <b>{setuju?.deskripsi}</b> sebesar <b>{formatRupiah(setuju?.nominal_pengeluaran)}</b> akan dicatat ke kas ({setuju?.sumber_dana}) dan jurnal. Setelah disetujui tidak bisa diubah dari aplikasi.</>}
+      <ConfirmationDialog open={!!setuju} title="Setujui pengeluaran?" message={<>Pengeluaran <b>{setuju?.deskripsi}</b> sebesar <b>{formatRupiah(setuju?.nominal_pengeluaran)}</b> dari {setuju?.sumber_dana} akan disetujui. Setelah disetujui tidak bisa diubah dari aplikasi. Saldo kas dan jurnal belum tercatat otomatis.</>}
         confirmLabel="Setujui" onClose={() => setSetuju(null)}
-        onConfirm={async () => { if (!setuju) return; try { await expenseCrud.approve(setuju.pengeluaran_id); } catch (e) { throw new Error(errorMessage(e)); } setSetuju(null); await segarkan('Pengeluaran disetujui dan tercatat di kas serta jurnal.'); }} />
+        onConfirm={async () => { if (!setuju) return; try { await expenseCrud.approve(setuju.pengeluaran_id); } catch (e) { throw new Error(errorMessage(e)); } setSetuju(null); await segarkan('Pengeluaran disetujui.'); }} />
       <ConfirmationDialog open={!!batal} title="Batalkan pengeluaran?" message={<>Draf <b>{batal?.deskripsi}</b> akan DIBATALKAN.</>} confirmLabel="Batalkan" tone="danger" onClose={() => setBatal(null)}
         onConfirm={async () => { if (!batal) return; try { await expenseCrud.cancel(batal.pengeluaran_id); } catch (e) { throw new Error(errorMessage(e)); } setBatal(null); await segarkan('Pengeluaran dibatalkan.'); }} />
     </div>
