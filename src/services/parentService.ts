@@ -5,7 +5,7 @@ import { call } from './apiClient';
  *  - parents.list        : HANYA akun berstatus AKTIF
  *  - parents.create      : { data } wajib nama_lengkap + (email atau no_whatsapp); email unik → { orang_tua_id, ... }
  *  - parents.update      : { id, data } field: nama_lengkap, hubungan, no_whatsapp, email, alamat, catatan
- *                          (login_user_id sengaja tidak diubah dari sini; penautan akun lewat persetujuan pendaftaran)
+ *                          (login_user_id tidak diubah dari sini; diisi otomatis oleh parents.account.create)
  *  - parents.deactivate  : { id, alasan } – butuh izin HAPUS menu ORANG_TUA (saat ini hanya SUPERADMIN)
  *
  * Relasi Siswa–Orang Tua – sesuai RelasiSiswaOrangTua.gs:
@@ -82,4 +82,32 @@ export const relasiOrtuCrud = {
 export function bolehNilai(v: unknown): boolean {
   if (v === true) return true;
   return ['TRUE', 'YA', 'YES', '1', 'AKTIF'].includes(String(v ?? '').trim().toUpperCase());
+}
+
+/** Akun login orang tua (Batch 18c, AkunOrangTua.gs). Password awal hanya dikembalikan sekali. */
+export interface AkunBaru {
+  user_id: string;
+  orang_tua_id: string;
+  username: string;
+  email?: string;
+  password_awal: string;
+}
+
+/** parents.account.create { id } – butuh izin tambah menu ORANG_TUA. Orang tua harus AKTIF dan belum punya akun. */
+export const akunOrtu = {
+  create: (id: string) => call<AkunBaru>('parents.account.create', { id }),
+};
+
+/** Teks pesan untuk dikirim ke orang tua (WhatsApp). */
+export function pesanAkun(nama: string, akun: Pick<AkunBaru, 'username' | 'email' | 'password_awal'>, alamat: string): string {
+  return [
+    `Yth. ${nama},`,
+    'akun portal orang tua Rumah Belajar Fatihah sudah dibuat.',
+    '',
+    `Alamat: ${alamat}`,
+    `Username: ${akun.username}${akun.email ? ` (atau email ${akun.email})` : ''}`,
+    `Password awal: ${akun.password_awal}`,
+    '',
+    'Saat login pertama Anda akan diminta mengganti password. Mohon jangan bagikan password kepada orang lain.',
+  ].join('\n');
 }

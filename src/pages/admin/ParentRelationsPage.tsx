@@ -4,10 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Unlink } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Field, StatusBadge } from '@/components/ui';
-import { ConfirmationDialog, FormModal } from '@/components/shared/Dialogs';
+import { ConfirmationDialog, ErrorBox, FormModal } from '@/components/shared/Dialogs';
 import { DataTable, FilterSelect, Pagination, SearchBar, type Column } from '@/components/tables/ListTools';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
-import { bolehNilai, parentCrud, relasiOrtuCrud, type RelasiInput, type RelasiOrtu } from '@/services/parentService';
+import { akunOrtu, bolehNilai, parentCrud, relasiOrtuCrud, type AkunBaru, type RelasiInput, type RelasiOrtu } from '@/services/parentService';
+import { AkunBaruDialog } from '@/components/shared/AkunBaruDialog';
 import { studentCrud } from '@/services/studentService';
 import { errorMessage } from '@/services/apiClient';
 import { cocokCari, halaman } from '@/utils/list';
@@ -62,6 +63,8 @@ export function ParentRelationsPage() {
   const kelola = (user?.role === 'ADMIN' || user?.role === 'SUPERADMIN');
   const bolehTambah = kelola && can('RELASI_SISWA_ORANG_TUA', 'tambah');
   const bolehUbah = kelola && can('RELASI_SISWA_ORANG_TUA', 'ubah');
+  /** Pembuatan akun login orang tua: izin tambah menu ORANG_TUA (diperiksa ulang oleh backend). */
+  const bolehAkun = kelola && can('ORANG_TUA', 'tambah');
 
   const filterOrtu = params.get('orang_tua') ?? '';
   const [cari, setCari] = useState('');
@@ -71,10 +74,15 @@ export function ParentRelationsPage() {
   const [edit, setEdit] = useState<RelasiOrtu | null>(null);
   const [lepas, setLepas] = useState<RelasiOrtu | null>(null);
   const [notice, setNotice] = useState('');
+  const [buatAkun, setBuatAkun] = useState(true);
+  const [akunBaru, setAkunBaru] = useState<{ akun: AkunBaru; nama: string } | null>(null);
+  const [galatAkun, setGalatAkun] = useState('');
 
   const namaSiswa = useMemo(() => new Map((sis.data ?? []).map((s) => [s.siswa_id, s.nama_lengkap])), [sis.data]);
   const namaOrtu = useMemo(() => new Map((ort.data ?? []).map((o) => [o.orang_tua_id, o.nama_lengkap])), [ort.data]);
   const siswaAktif = useMemo(() => (sis.data ?? []).filter((s) => String(s.status_siswa).toUpperCase() === 'AKTIF').sort((a, b) => a.nama_lengkap.localeCompare(b.nama_lengkap, 'id', { numeric: true })), [sis.data]);
+  const ortuPilih = (ort.data ?? []).find((o) => o.orang_tua_id === form.orang_tua_id);
+  const perluAkun = !!ortuPilih && !ortuPilih.login_user_id;
   const ortuList = useMemo(() => [...(ort.data ?? [])].sort((a, b) => a.nama_lengkap.localeCompare(b.nama_lengkap, 'id', { numeric: true })), [ort.data]);
 
   type Baris = RelasiOrtu & { nama_siswa: string; nama_ortu: string };
@@ -99,10 +107,22 @@ export function ParentRelationsPage() {
     if ((rel.data ?? []).some((r) => r.siswa_id === form.siswa_id && r.orang_tua_id === form.orang_tua_id)) throw new Error('Relasi ini sudah ada.');
     try {
       await relasiOrtuCrud.create({ ...form, hubungan: form.hubungan || undefined });
-      setTambah(false);
-      await segarkan(`${namaOrtu.get(form.orang_tua_id)} kini terhubung dengan ${namaSiswa.get(form.siswa_id)}.`);
     } catch (e) {
       throw new Error(errorMessage(e));
+    }
+    const nama = namaOrtu.get(form.orang_tua_id) ?? form.orang_tua_id;
+    setTambah(false);
+    setGalatAkun('');
+    await segarkan(`${nama} kini terhubung dengan ${namaSiswa.get(form.siswa_id)}.`);
+    // Relasi sudah tersimpan. Akun dibuat sesudahnya; bila gagal, relasi tetap ada dan admin bisa mencoba lagi dari Data Orang Tua.
+    if (bolehAkun && perluAkun && buatAkun) {
+      try {
+        const akun = await akunOrtu.create(form.orang_tua_id);
+        setAkunBaru({ akun, nama });
+        await qc.invalidateQueries({ queryKey: [uid, 'parents.list'] });
+      } catch (e) {
+        setGalatAkun(`Relasi tersimpan, tetapi akun login ${nama} belum dibuat: ${errorMessage(e)} Coba lagi lewat tombol "Buat akun" di Data Orang Tua.`);
+      }
     }
   }
   async function simpanUbah() {
@@ -165,6 +185,17 @@ export function ParentRelationsPage() {
               </select>
             )}
           </Field>
+          {ortuPilih && bolehAkun && (perluAkun ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-input border border-[#D9D4F5] bg-lavender px-3.5 py-3">
+              <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[#5B3CC4]" checked={buatAkun} onChange={(e) => setBuatAkun(e.target.checked)} />
+              <span>
+                <span className="block text-sm font-semibold">Buatkan akun login untuk orang tua ini</span>
+                <span className="block text-xs text-ink-muted">Username {ortuPilih.kode_orang_tua ? <b>{String(ortuPilih.kode_orang_tua).toLowerCase()}</b> : 'dari kode orang tua'}{ortuPilih.email ? <> atau email <b>{ortuPilih.email}</b></> : ''}. Password awal tampil sekali setelah disimpan.</span>
+              </span>
+            </label>
+          ) : (
+            <p className="text-xs text-ink-muted">Orang tua ini sudah punya akun login.</p>
+          ))}
         </>
       ) : (
         <p className="rounded-input bg-background px-3.5 py-3 text-sm"><b>{namaSiswa.get(form.siswa_id) ?? form.siswa_id}</b> – {namaOrtu.get(form.orang_tua_id) ?? form.orang_tua_id}</p>
@@ -197,7 +228,7 @@ export function ParentRelationsPage() {
           <h1 className="text-2xl font-extrabold">Relasi Siswa & Orang Tua</h1>
           <p className="text-sm text-ink-muted">Orang tua hanya melihat data anak yang terhubung di sini.</p>
         </div>
-        {bolehTambah && <Button onClick={() => { setForm({ ...BAWAAN, orang_tua_id: filterOrtu }); setTambah(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> Hubungkan</Button>}
+        {bolehTambah && <Button onClick={() => { setForm({ ...BAWAAN, orang_tua_id: filterOrtu }); setBuatAkun(true); setTambah(true); }}><Plus className="h-4 w-4" aria-hidden="true" /> Hubungkan</Button>}
       </div>
       {notice && (
         <div role="status" className="flex items-start justify-between gap-3 rounded-input bg-success-bg px-3.5 py-3 text-[13px] text-success">
@@ -205,6 +236,7 @@ export function ParentRelationsPage() {
           <button className="font-semibold" onClick={() => setNotice('')}>Tutup</button>
         </div>
       )}
+      {galatAkun && <ErrorBox message={galatAkun} />}
       <div className="flex flex-wrap gap-2.5">
         <SearchBar value={cari} onChange={(v) => { setCari(v); setPage(1); }} placeholder="Cari nama siswa atau orang tua..." label="Cari relasi" />
         {ortuList.length > 0 && (
@@ -243,7 +275,8 @@ export function ParentRelationsPage() {
         </>
       )}
 
-      <FormModal open={tambah} title="Hubungkan siswa dengan orang tua" onClose={() => setTambah(false)} onSubmit={simpanTambah} submitLabel="Hubungkan">{pilihan('tambah')}</FormModal>
+      <AkunBaruDialog akun={akunBaru?.akun ?? null} nama={akunBaru?.nama ?? ''} onClose={() => setAkunBaru(null)} />
+      <FormModal open={tambah} title="Hubungkan siswa dengan orang tua" onClose={() => setTambah(false)} onSubmit={simpanTambah} submitLabel={bolehAkun && perluAkun && buatAkun ? 'Hubungkan & buat akun' : 'Hubungkan'}>{pilihan('tambah')}</FormModal>
       <FormModal open={!!edit} title="Ubah relasi" onClose={() => setEdit(null)} onSubmit={simpanUbah}>{pilihan('ubah')}</FormModal>
       <ConfirmationDialog
         open={!!lepas}

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui';
 /**
  * Dialog berbasis <dialog> bawaan browser: fokus terkunci di dalam dialog, Esc menutup, latar tidak bisa diklik.
  */
-function useNativeDialog(open: boolean, onClose: () => void) {
+export function useNativeDialog(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -26,7 +26,7 @@ function useNativeDialog(open: boolean, onClose: () => void) {
   return ref;
 }
 
-const dialogClass =
+export const dialogClass =
   'w-[min(100vw-24px,560px)] max-h-[calc(100vh-24px)] overflow-hidden rounded-[22px] border border-line bg-surface p-0 text-ink shadow-float backdrop:bg-ink/40';
 
 export function ErrorBox({ message }: { message: string }) {

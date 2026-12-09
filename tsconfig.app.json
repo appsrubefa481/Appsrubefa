@@ -33,6 +33,7 @@
     "tests/frontend.test.ts",
     "tests/parents.test.ts",
     "tests/students.test.ts",
-    "tests/summary.test.ts"
+    "tests/summary.test.ts",
+    "tests/tq.test.ts"
   ]
 }

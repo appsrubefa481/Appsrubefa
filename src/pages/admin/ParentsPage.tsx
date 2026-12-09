@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link2, Pencil, Plus, UserX } from 'lucide-react';
+import { KeyRound, Link2, Pencil, Plus, UserX } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Field, Input, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, FormModal } from '@/components/shared/Dialogs';
 import { DataTable, Pagination, SearchBar, type Column } from '@/components/tables/ListTools';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
-import { ORTU_FIELDS, parentCrud, relasiOrtuCrud, type OrangTua, type OrtuInput } from '@/services/parentService';
+import { akunOrtu, ORTU_FIELDS, parentCrud, relasiOrtuCrud, type AkunBaru, type OrangTua, type OrtuInput } from '@/services/parentService';
+import { AkunBaruDialog } from '@/components/shared/AkunBaruDialog';
 import { studentCrud } from '@/services/studentService';
 import { errorMessage } from '@/services/apiClient';
 import { cocokCari, halaman, perubahan } from '@/utils/list';
@@ -52,6 +53,7 @@ export function ParentsPage() {
   const bolehTambah = kelola && can('ORANG_TUA', 'tambah');
   const bolehUbah = kelola && can('ORANG_TUA', 'ubah');
   const bolehNonaktif = kelola && can('ORANG_TUA', 'hapus');
+  const bolehAkun = kelola && can('ORANG_TUA', 'tambah');
 
   const [cari, setCari] = useState('');
   const [page, setPage] = useState(1);
@@ -60,6 +62,8 @@ export function ParentsPage() {
   const [edit, setEdit] = useState<OrangTua | null>(null);
   const [nonaktif, setNonaktif] = useState<OrangTua | null>(null);
   const [notice, setNotice] = useState('');
+  const [akunUntuk, setAkunUntuk] = useState<OrangTua | null>(null);
+  const [akunBaru, setAkunBaru] = useState<{ akun: AkunBaru; nama: string } | null>(null);
 
   const namaSiswa = useMemo(() => new Map((sis.data ?? []).map((s) => [s.siswa_id, s.nama_lengkap])), [sis.data]);
   const anakPer = useMemo(() => {
@@ -125,6 +129,11 @@ export function ParentsPage() {
       {bolehUbah && (
         <Button variant="secondary" size="sm" onClick={() => { setForm(keForm(o)); setEdit(o); }} aria-label={`Ubah ${o.nama_lengkap}`}>
           <Pencil className="h-4 w-4" aria-hidden="true" /> Ubah
+        </Button>
+      )}
+      {bolehAkun && !o.login_user_id && (
+        <Button variant="secondary" size="sm" onClick={() => setAkunUntuk(o)} aria-label={`Buat akun login ${o.nama_lengkap}`}>
+          <KeyRound className="h-4 w-4" aria-hidden="true" /> Buat akun
         </Button>
       )}
       {bolehNonaktif && (
@@ -200,8 +209,29 @@ export function ParentsPage() {
           <Pagination page={hal.page} pageCount={hal.pageCount} total={tersaring.length} onPage={setPage} />
         </>
       )}
-      <p className="text-xs text-ink-muted">Daftar ini hanya menampilkan orang tua AKTIF (aturan backend). Akun login orang tua dibuat lewat pendaftaran yang disetujui SUPERADMIN.</p>
+      <p className="text-xs text-ink-muted">Daftar ini hanya menampilkan orang tua AKTIF (aturan backend). Akun login orang tua bisa dibuat langsung saat menghubungkan anak, atau lewat tombol "Buat akun".</p>
 
+      <AkunBaruDialog akun={akunBaru?.akun ?? null} nama={akunBaru?.nama ?? ''} onClose={() => setAkunBaru(null)} />
+      <ConfirmationDialog
+        open={!!akunUntuk}
+        title="Buat akun login?"
+        message={<>Akun portal untuk <b>{akunUntuk?.nama_lengkap}</b> akan dibuat dengan username <b>{String(akunUntuk?.kode_orang_tua || '').toLowerCase() || 'dari kode orang tua'}</b>{akunUntuk?.email ? <> (email <b>{akunUntuk.email}</b> juga bisa dipakai login)</> : ''}. Password awal tampil sekali setelah ini dan wajib diganti saat login pertama.{anakPer.get(akunUntuk?.orang_tua_id ?? '')?.length ? '' : <><br /><br />Orang tua ini belum terhubung dengan anak, jadi portalnya masih kosong sampai Anda menghubungkannya.</>}</>}
+        confirmLabel="Buat akun"
+        onClose={() => setAkunUntuk(null)}
+        onConfirm={async () => {
+          if (!akunUntuk) return;
+          let akun: AkunBaru;
+          try {
+            akun = await akunOrtu.create(akunUntuk.orang_tua_id);
+          } catch (e) {
+            throw new Error(errorMessage(e));
+          }
+          const nama = akunUntuk.nama_lengkap;
+          setAkunUntuk(null);
+          setAkunBaru({ akun, nama });
+          await segarkan(`Akun login ${nama} dibuat (username ${akun.username}).`);
+        }}
+      />
       <FormModal open={tambah} title="Tambah orang tua" onClose={() => setTambah(false)} onSubmit={simpanTambah}>{formulir}</FormModal>
       <FormModal open={!!edit} title="Ubah data orang tua" description={edit?.kode_orang_tua ? `Kode ${edit.kode_orang_tua}` : undefined} onClose={() => setEdit(null)} onSubmit={simpanUbah}>{formulir}</FormModal>
       <ConfirmationDialog
