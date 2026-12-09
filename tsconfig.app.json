@@ -29,9 +29,10 @@
   },
   "include": [
     "src",
-    "tests/frontend.test.ts",
     "tests/dashboard.test.ts",
-    "tests/summary.test.ts",
-    "tests/students.test.ts"
+    "tests/frontend.test.ts",
+    "tests/parents.test.ts",
+    "tests/students.test.ts",
+    "tests/summary.test.ts"
   ]
 }

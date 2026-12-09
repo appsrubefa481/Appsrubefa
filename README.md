@@ -80,5 +80,6 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 3a | Fondasi, proxy, login, ganti password, daftar akun, menu sesuai role | selesai (PR #1) |
 | 3b | Dashboard per role (SUPERADMIN, ADMIN, ADMIN_KEUANGAN, PENGAJAR, ORANG_TUA, SISWA) dari endpoint yang ada | selesai (PR #2) |
 | 3c | Dashboard memakai dashboard.summary + cadangan; halaman Pembayaran portal dengan unduh e-kwitansi (payments.receipt.get) | selesai (PR #3) |
-| 4a | Data Siswa: daftar, cari, saring, tambah, ubah, nonaktifkan, aktifkan kembali (students.*) | PR #4 |
+| 4a | Data Siswa: daftar, cari, saring, tambah, ubah, nonaktifkan, aktifkan kembali (students.*) | selesai (PR #4) |
+| 4b | Data Orang Tua & Relasi Siswa–Orang Tua (parents.*, student_parent.*) | PR #5 |
 | 4 | Halaman modul lainnya | belum |
