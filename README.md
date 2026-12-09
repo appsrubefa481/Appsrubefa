@@ -95,4 +95,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4m | Intelligence Siswa (status risiko, penanda, per kelas, detail), Intelligence Operasional (kapasitas kelas, beban pengajar, bentrok jadwal), Intelligence Keuangan (arus kas, koleksi, umur piutang, penunggak) | selesai (PR #16) |
 | 4n | Pendaftaran & Akun (setujui/tolak pendaftaran, daftar akun, reset password, keluarkan sesi) dan Pengaturan AI (API key write-only, model, tugas AI, anggaran, uji koneksi). Daftar akun dan Pengaturan AI memerlukan backend Batch 19 | selesai (PR #17) |
 | 4o | Portal siswa: Ujian & Latihan (asm.exam.*), Ujian TKA (tka.exam.*: PG, PG kompleks, benar/salah, bacaan), timer server + kumpul otomatis, lanjutkan sesi, pembahasan; Hasil Assessment siswa & orang tua (asm.my.results) | selesai (PR #18) |
+| 4p | Portal siswa: Kuesioner Guru anonim (tq.survey.my_tasks/submit) | selesai (PR #19) |
 | 4 | Halaman modul lainnya | belum |
