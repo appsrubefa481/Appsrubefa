@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { handleRpc, readCookie, COOKIE_NAME } from '../api/_lib/rpc';
+import { handleRpc, readCookie, COOKIE_NAME } from '../api/rpc';
 
 const URL_GAS = 'https://script.google.com/macros/s/TEST/exec';
 
