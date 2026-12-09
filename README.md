@@ -97,4 +97,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4o | Portal siswa: Ujian & Latihan (asm.exam.*), Ujian TKA (tka.exam.*: PG, PG kompleks, benar/salah, bacaan), timer server + kumpul otomatis, lanjutkan sesi, pembahasan; Hasil Assessment siswa & orang tua (asm.my.results) | selesai (PR #18) |
 | 4p | Portal siswa: Kuesioner Guru anonim (tq.survey.my_tasks/submit) | selesai (PR #19) |
 | 4q | Assessment guru/admin: Ringkasan, Bank Soal (PG & PG kompleks, alur draf→tinjau→terbit, versi), Paket (susun soal, validasi, terbit, salin, arsip), Penugasan (kelas/siswa, jadwal WIB, perpanjang, batal), Hasil & Analisis (per siswa, butir, materi, unduh CSV) | selesai (PR #20) |
+| 4r | TKA admin: Bank Soal (validasi otomatis, tinjau, setujui, terbit, tolak, arsip, detail), Paket (detail & validasi, terbit, tutup, arsip), Ujian & Hasil (pantau sesi, izinkan ulang). Pembuatan soal/paket TKA menunggu rute referensi TKA di backend | selesai (PR #21) |
 | 4 | Halaman modul lainnya | belum |

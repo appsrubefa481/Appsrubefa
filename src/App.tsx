@@ -61,6 +61,9 @@ const QuestionBankPage = lazy(() => import('@/pages/admin/AssessmentPages').then
 const PackagesPage = lazy(() => import('@/pages/admin/AssessmentPages2').then((m) => ({ default: m.PackagesPage })));
 const AssignmentsPage = lazy(() => import('@/pages/admin/AssessmentPages2').then((m) => ({ default: m.AssignmentsPage })));
 const AsmResultsPage = lazy(() => import('@/pages/admin/AssessmentPages2').then((m) => ({ default: m.ResultsPage })));
+const TkaBankPage = lazy(() => import('@/pages/admin/TkaAdminPages').then((m) => ({ default: m.TkaBankPage })));
+const TkaPackagePage = lazy(() => import('@/pages/admin/TkaAdminPages').then((m) => ({ default: m.TkaPackagePage })));
+const TkaMonitorPage = lazy(() => import('@/pages/admin/TkaAdminPages').then((m) => ({ default: m.TkaMonitorPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -117,6 +120,9 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/assessment/paket': PackagesPage,
   '/assessment/penugasan': AssignmentsPage,
   '/assessment/hasil': AsmResultsPage,
+  '/tka/bank-soal': TkaBankPage,
+  '/tka/paket': TkaPackagePage,
+  '/tka/ujian': TkaMonitorPage,
   '/intelligence/siswa': StudentIntelPage,
   '/intelligence/operasional': OpsIntelPage,
   '/intelligence/keuangan': FinanceIntelPage,
