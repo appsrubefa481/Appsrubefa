@@ -26,7 +26,7 @@ function useQuickItems(limit: number) {
 
 /** Ringkasan sesi dan kalender yang dipakai SUPERADMIN, ADMIN, dan PENGAJAR (satu query: 30 hari lalu s.d. 7 hari ke depan). */
 function useSessionSummary() {
-  const q = useSessions(-30, 7);
+  const q = useSessions();
   const hariIni = tanggalJakarta();
   const sesi = q.data?.sesi;
   return {
@@ -76,7 +76,7 @@ export function AdminDashboard({ withFinance }: { withFinance: boolean }) {
   const quick = useQuickItems(withFinance ? 12 : 10);
 
   const ringkas = s.q.isSuccess
-    ? `Hari ini ada ${s.hariIniList.length} sesi belajar${pending.isSuccess ? ` dan ${pending.data.length} pengajuan perubahan absensi` : ''}.`
+    ? `Hari ini ada ${s.hariIniList.length} sesi belajar${pending.data ? ` dan ${pending.data.length} pengajuan perubahan absensi` : ''}.`
     : 'Memuat ringkasan hari ini...';
 
   return (

@@ -4,7 +4,7 @@
  */
 import { call, callEnvelope } from './apiClient';
 import type {
-  DaftarSesi, IntelKeuangan, Jadwal, Kelas, Pembayaran, PengajuanPerubahan, Pengajar, Pengumuman,
+  BerkasKwitansi, RingkasanDashboard, DaftarSesi, IntelKeuangan, Jadwal, Kelas, Pembayaran, PengajuanPerubahan, Pengajar, Pengumuman,
   RiwayatAbsensiSaya, SaldoAkunKas, Siswa, Tagihan, TugasUjian,
 } from '@/types/entities';
 
@@ -48,6 +48,25 @@ export const financeService = {
   },
   /** intel.keuangan.overview — SUPERADMIN & ADMIN_KEUANGAN. Bawaan 6 bulan terakhir. */
   overview: () => call<IntelKeuangan>('intel.keuangan.overview'),
+  /** payments.receipt.get (Batch 18a): PDF kwitansi (base64) setelah backend memeriksa hak. */
+  receipt: (pembayaran_id: string) => call<BerkasKwitansi>('payments.receipt.get', { pembayaran_id }),
+};
+
+export const dashboardService = {
+  /** dashboard.summary (Batch 18b): aksi baca dashboard per role dalam satu panggilan. */
+  summary: () => call<RingkasanDashboard>('dashboard.summary'),
+};
+
+/**
+ * Pengubah data per bagian ringkasan, SAMA dengan yang dipakai service masing-masing,
+ * agar hasil dari dashboard.summary dan dari panggilan terpisah identik.
+ */
+export const sectionTransform = {
+  list: <T,>(b: { data?: unknown }) => arr<T>(b.data),
+  cashBalance: (b: { data?: unknown; total_saldo?: unknown }) => ({ akun: arr<SaldoAkunKas>(b.data), total_saldo: Number(b.total_saldo) || 0 }),
+  pendingChanges: (b: { data?: unknown }) => ((b.data as { pengajuan?: PengajuanPerubahan[] } | undefined)?.pengajuan ?? []),
+  exams: (b: { data?: unknown }) => ((b.data as { items?: TugasUjian[] } | undefined)?.items ?? []),
+  raw: <T,>(b: { data?: unknown }) => b.data as T,
 };
 
 export const announcementService = {

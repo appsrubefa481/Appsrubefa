@@ -70,6 +70,38 @@ export interface Pembayaran extends Extra {
   /** MENUNGGU | DITERIMA | DITOLAK */
   status_verifikasi: string;
   nomor_kwitansi?: string;
+  /** TERBIT | GAGAL | kosong */
+  status_kwitansi?: string;
+  tanggal_kwitansi?: unknown;
+}
+
+/** payments.receipt.get (Batch 18a) */
+export interface BerkasKwitansi {
+  pembayaran_id: string;
+  nomor_kwitansi: string;
+  tanggal_kwitansi: string;
+  nama: string;
+  mime: string;
+  ukuran: number;
+  base64: string;
+}
+
+/** Satu bagian dashboard.summary: respons aksi aslinya (tanpa timestamp). */
+export interface BagianRingkasan {
+  success: boolean;
+  data?: unknown;
+  code?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+/** dashboard.summary (Batch 18b) */
+export interface RingkasanDashboard {
+  role: string;
+  tanggal: string;
+  rentang: { dari: string; sampai: string };
+  bagian: Record<string, BagianRingkasan>;
+  durasi_ms: number;
 }
 
 export interface Pengumuman extends Extra {

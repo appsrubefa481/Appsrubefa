@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ALL_NAV_ITEMS, canSee, isPortalRole, type NavItem } from '@/config/navigation';
@@ -14,6 +14,7 @@ const AdminDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((
 const FinanceDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.FinanceDashboard })));
 const TeacherDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.TeacherDashboard })));
 const ParentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.ParentDashboard })));
+const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
 function SessionGate({ children }: { children: ReactNode }) {
@@ -37,10 +38,22 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** Halaman modul yang sudah dibangun; selain ini tampil "sedang dibangun". */
+const BUILT_PAGES: Record<string, ComponentType> = {
+  '/portal/pembayaran': PaymentsPage,
+};
+
 /** Halaman modul: hanya tampil bila menu diizinkan (tampilan saja; backend tetap memeriksa). */
 function ModulePage({ item }: { item: NavItem }) {
   const { user, menus } = useAuth();
   if (!user || !canSee(item, user.role, menus)) return <NotFoundPage />;
+  const Page = BUILT_PAGES[item.path];
+  if (Page)
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <Page />
+      </Suspense>
+    );
   return <ComingSoon title={item.label} />;
 }
 
