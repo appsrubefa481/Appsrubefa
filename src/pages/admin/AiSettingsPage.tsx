@@ -18,7 +18,7 @@ type Model = { model_id: string; provider: string; nama_model: string; harga_inp
 type Router = { task_type: string; model_id_utama: string; model_id_cadangan: string; maks_token_keluaran: number; status_aktif: boolean; catatan: string };
 type Pengaturan = { status: { periode: string; budget_bulanan_idr: number; terpakai_idr: number; sisa_idr: number; model: { model_id: string; siap: boolean }[] }; kunci: { provider: string; terpasang: boolean }[]; pengaturan: { ai_aktif: boolean; budget_bulanan_idr: number; kurs_usd_idr: number; batas_permintaan_per_menit: number }; model: Model[]; router: Router[] };
 const sel = 'h-12 w-full rounded-input border border-line-strong bg-surface px-3 text-[15px]';
-const NAMA_PROVIDER: Record<string, string> = { GEMINI: 'Google Gemini', GROQ: 'Groq', OPENAI: 'OpenAI', ANTHROPIC: 'Anthropic' };
+const NAMA_PROVIDER: Record<string, string> = { GEMINI: 'Google Gemini', GROQ: 'Groq', OPENAI: 'OpenAI', ANTHROPIC: 'Anthropic', CLAUDE: 'Anthropic Claude' };
 
 /** Validasi format kunci di browser (sejalan pa19ValidasiKunci_). Tidak memeriksa keaslian kunci. */
 export function validasiKunci(k: string): string {
