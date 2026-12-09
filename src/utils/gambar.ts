@@ -54,3 +54,19 @@ export function gambarDariClipboard(e: { clipboardData: DataTransfer | null }): 
   for (let i = 0; i < items.length; i++) { const it = items[i]!; if (it.kind === 'file' && it.type.startsWith('image/')) { const f = it.getAsFile(); if (f) return new File([f], f.name && f.name !== 'image.png' ? f.name : `tempel-${Date.now()}.png`, { type: f.type }); } }
   return null;
 }
+
+/** Logo lembaga: sisi terpanjang maks 512 px, PNG (transparan tetap), fallback WEBP bila > 300 KB. */
+export async function siapkanLogo(f: File): Promise<GambarSiap> {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) throw new Error('Logo harus PNG, JPG, atau WEBP.');
+  const bmp = await createImageBitmap(f);
+  const u = ukuranBaru(bmp.width, bmp.height, 512);
+  const c = document.createElement('canvas'); c.width = u.w; c.height = u.h;
+  const ctx = c.getContext('2d'); if (!ctx) throw new Error('Browser tidak mendukung pengolahan gambar.');
+  ctx.drawImage(bmp, 0, 0, u.w, u.h); bmp.close();
+  const jadi = (mime: string, q?: number) => new Promise<Blob | null>((res) => c.toBlob(res, mime, q));
+  let blob = await jadi('image/png');
+  if (!blob || blob.size > 300 * 1024) blob = await jadi('image/webp', 0.9);
+  if (!blob || blob.size > 300 * 1024) throw new Error('Logo masih lebih dari 300 KB setelah diperkecil. Gunakan logo yang lebih sederhana.');
+  const pratinjau = await keDataUrl(blob);
+  return { base64: pratinjau.replace(/^data:[^;]*;base64,/, ''), mime: blob.type, nama: blob.type === 'image/png' ? 'logo.png' : 'logo.webp', ukuran: blob.size, pratinjau };
+}

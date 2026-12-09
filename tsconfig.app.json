@@ -48,6 +48,7 @@
     "tests/assessment.test.ts",
     "tests/settings.test.ts",
     "tests/banksoal.test.ts",
-    "tests/tqformat.test.ts"
+    "tests/tqformat.test.ts",
+    "tests/lembaga.test.ts"
   ]
 }

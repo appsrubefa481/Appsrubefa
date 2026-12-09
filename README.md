@@ -104,4 +104,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4v | Batch 20a: Pengaturan Hak Akses (SUPERADMIN), Program bisa ditambah/diubah, revisi nilai terbit, sumber dana KAS-RUBEFA | selesai (PR #26) |
 | 4w | Bank soal: ekspor/impor Excel (soal baru & revisi), gambar/ilustrasi/diagram soal (unggah, tempel, tautan Drive) lewat backend | selesai (PR #27) |
 | 4x | Kualitas Guru: format lembar observasi kelas, format kuesioner siswa, aturan bawaan tes kompetensi (ubah & cetak) | selesai (PR #28) |
+| 4y | Pengaturan Lembaga (identitas, kontak, logo); nama & logo lembaga + "RUBEFA SMART SYSTEM" di semua dasbor dan login | menunggu PR |
 | 4 | Halaman modul lainnya | belum |

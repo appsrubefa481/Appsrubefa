@@ -4,11 +4,13 @@ import { CircleAlert } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Field, Input, PasswordInput } from '@/components/ui';
 import { errorMessage } from '@/services/apiClient';
+import { BrandLembaga, useLembaga } from '@/components/shared/BrandLembaga';
 
 const PROGRAMS = ['AHE', 'PRISMA', 'BEC', 'Tahsin & Tahfidz', 'Bimbel Prestasi'];
 
 export function LoginPage() {
   const { status, login } = useAuth();
+  const l = useLembaga();
   const navigate = useNavigate();
   const location = useLocation();
   const [identifier, setIdentifier] = useState('');
@@ -41,15 +43,9 @@ export function LoginPage() {
   return (
     <div className="flex min-h-full flex-col tablet:flex-row">
       <section className="flex flex-col gap-4 rounded-b-[32px] bg-gradient-to-br from-primary to-secondary px-6 pb-20 pt-12 text-white tablet:w-1/2 tablet:justify-between tablet:rounded-none tablet:p-14">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-xl font-extrabold text-primary" aria-hidden="true">R</div>
-          <div>
-            <div className="text-lg font-extrabold">RUBEFA Smart System</div>
-            <div className="text-sm opacity-90">Rumah Belajar Fatihah</div>
-          </div>
-        </div>
+        <BrandLembaga ukuranLogo={52} terang />
         <div className="hidden max-w-[460px] flex-col gap-4 tablet:flex">
-          <p className="text-4xl font-extrabold leading-tight tracking-tight">Satu sistem untuk belajar, absensi, dan keuangan RUBEFA.</p>
+          <p className="text-4xl font-extrabold leading-tight tracking-tight">{l.tagline || `Satu sistem untuk belajar, absensi, dan keuangan ${l.nama_brand || l.nama_lembaga}.`}</p>
           <p className="text-base leading-relaxed opacity-90">Admin, pengajar, orang tua, dan siswa masuk dari pintu yang sama. Menu menyesuaikan peran masing-masing.</p>
         </div>
         <ul className="hidden flex-wrap gap-2.5 tablet:flex">
@@ -80,7 +76,7 @@ export function LoginPage() {
           <Button type="submit" size="lg" block loading={busy}>
             Masuk
           </Button>
-          <p className="text-center text-[13px] text-ink-muted">Lupa password? Hubungi admin RUBEFA untuk reset.</p>
+          <p className="text-center text-[13px] text-ink-muted">Lupa password? Hubungi admin {l.nama_brand || 'lembaga'} untuk reset.</p>
           <p className="text-center text-[13px] text-ink-muted">
             Belum punya akun?{' '}
             <Link to="/daftar" className="font-bold text-primary hover:text-primary-dark">

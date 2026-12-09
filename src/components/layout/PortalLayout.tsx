@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { CalendarDays, House, Receipt, User } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/cn';
+import { BrandLembaga } from '@/components/shared/BrandLembaga';
 
 /**
  * Layout portal ORANG_TUA dan SISWA (referensi desain mobile).
@@ -18,6 +19,9 @@ export function PortalLayout() {
 
   return (
     <div className="min-h-full bg-background">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-[720px] items-center px-4"><BrandLembaga ukuranLogo={34} /></div>
+      </header>
       <div className="mx-auto min-h-full w-full max-w-[720px] pb-28">
         <Outlet />
       </div>
