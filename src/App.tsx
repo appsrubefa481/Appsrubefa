@@ -1,3 +1,4 @@
+import { EfekLembaga } from '@/components/shared/BrandLembaga';
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -53,6 +54,7 @@ const FinanceIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').th
 const AccountAdminPage = lazy(() => import('@/pages/admin/AccountAdminPage').then((m) => ({ default: m.AccountAdminPage })));
 const AiSettingsPage = lazy(() => import('@/pages/admin/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
 const AccessSettingsPage = lazy(() => import('@/pages/admin/AccessSettingsPage').then((m) => ({ default: m.AccessSettingsPage })));
+const LembagaSettingsPage = lazy(() => import('@/pages/admin/LembagaSettingsPage').then((m) => ({ default: m.LembagaSettingsPage })));
 const ObservationFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.ObservationFormatPage })));
 const SurveyFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.SurveyFormatPage })));
 const CompetencyFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.CompetencyFormatPage })));
@@ -107,6 +109,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/sistem/akun': AccountAdminPage,
   '/sistem/ai/pengaturan': AiSettingsPage,
   '/sistem/hak-akses': AccessSettingsPage,
+  '/sistem/lembaga': LembagaSettingsPage,
   '/kualitas-guru/format-observasi': ObservationFormatPage,
   '/kualitas-guru/format-kuesioner': SurveyFormatPage,
   '/kualitas-guru/format-tes': CompetencyFormatPage,
@@ -236,6 +239,7 @@ function ProtectedApp() {
 export default function App() {
   return (
     <BrowserRouter>
+      <EfekLembaga />
       <SessionGate>
         <Routes>
           <Route path="/login" element={<LoginPage />} />

@@ -6,6 +6,7 @@ import { visibleStaffNav, type NavGroup } from '@/config/navigation';
 import { Icon } from '@/components/shared/Icon';
 import { cn } from '@/lib/cn';
 import { inisial, ROLE_LABEL } from '@/utils/format';
+import { BrandLembaga } from '@/components/shared/BrandLembaga';
 
 /** Layout peran pengelola: sidebar permanen (>=1200px), sidebar ringkas (tablet), drawer (mobile). */
 export function StaffLayout() {
@@ -36,6 +37,7 @@ export function StaffLayout() {
           <button className="flex h-11 w-11 items-center justify-center rounded-button text-ink hover:bg-surface desktop:hidden" aria-label="Buka menu" onClick={() => setDrawer(true)}>
             <Menu className="h-6 w-6" aria-hidden="true" />
           </button>
+          <BrandLembaga ukuranLogo={34} className="max-w-[60vw] tablet:max-w-[280px] desktop:hidden" />
           <label className="hidden h-11 max-w-[460px] flex-1 items-center gap-2.5 rounded-button border border-line bg-surface px-4 text-ink-muted tablet:flex">
             <Search className="h-[18px] w-[18px]" aria-hidden="true" />
             <input aria-label="Cari" placeholder="Cari menu..." className="flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-soft" />
@@ -72,14 +74,8 @@ function Sidebar({ groups, onLogout, onClose }: { groups: NavGroup[]; onLogout: 
 
   return (
     <nav aria-label="Menu utama" className="flex h-full min-h-screen flex-col gap-5 px-4 py-6">
-      <div className="flex items-center justify-between px-2">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-lg font-extrabold text-white" aria-hidden="true">R</div>
-          <div>
-            <div className="text-base font-extrabold">RUBEFA</div>
-            <div className="text-[11px] text-ink-muted">Smart System</div>
-          </div>
-        </div>
+      <div className="flex items-center justify-between gap-2 px-2">
+        <BrandLembaga className="flex-1" />
         {onClose && (
           <button className="flex h-10 w-10 items-center justify-center rounded-button text-ink-muted" aria-label="Tutup menu" onClick={onClose}>
             <X className="h-5 w-5" aria-hidden="true" />
