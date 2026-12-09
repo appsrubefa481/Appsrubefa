@@ -53,6 +53,9 @@ const FinanceIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').th
 const AccountAdminPage = lazy(() => import('@/pages/admin/AccountAdminPage').then((m) => ({ default: m.AccountAdminPage })));
 const AiSettingsPage = lazy(() => import('@/pages/admin/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
 const AccessSettingsPage = lazy(() => import('@/pages/admin/AccessSettingsPage').then((m) => ({ default: m.AccessSettingsPage })));
+const ObservationFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.ObservationFormatPage })));
+const SurveyFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.SurveyFormatPage })));
+const CompetencyFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.CompetencyFormatPage })));
 const PortalExamPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalExamPage })));
 const PortalTkaPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalTkaPage })));
 const PortalResultsPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalResultsPage })));
@@ -104,6 +107,9 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/sistem/akun': AccountAdminPage,
   '/sistem/ai/pengaturan': AiSettingsPage,
   '/sistem/hak-akses': AccessSettingsPage,
+  '/kualitas-guru/format-observasi': ObservationFormatPage,
+  '/kualitas-guru/format-kuesioner': SurveyFormatPage,
+  '/kualitas-guru/format-tes': CompetencyFormatPage,
   '/data/pengajar': TeachersPage,
   '/akademik/kelas': ClassesPage,
   '/akademik/jadwal': SchedulesPage,

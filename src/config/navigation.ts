@@ -92,6 +92,11 @@ export const STAFF_NAV: NavGroup[] = [
     { key: 'intel-operasional', label: 'Intelligence Operasional', path: '/intelligence/operasional', icon: 'chart', roles: ['SUPERADMIN', 'ADMIN'] },
     { key: 'intel-keuangan', label: 'Intelligence Keuangan', path: '/intelligence/keuangan', icon: 'wallet', roles: ['SUPERADMIN', 'ADMIN_KEUANGAN'] },
   ] },
+  { key: 'kualitas-guru', label: 'Kualitas Guru', icon: 'star', items: [
+    { key: 'format-observasi', label: 'Format Observasi Kelas', path: '/kualitas-guru/format-observasi', icon: 'file', roles: ['SUPERADMIN', 'ADMIN'] },
+    { key: 'format-kuesioner', label: 'Format Kuesioner Siswa', path: '/kualitas-guru/format-kuesioner', icon: 'pencil', roles: ['SUPERADMIN', 'ADMIN'] },
+    { key: 'format-tes', label: 'Format Tes Kompetensi', path: '/kualitas-guru/format-tes', icon: 'settings', roles: ['SUPERADMIN', 'ADMIN'] },
+  ] },
   { key: 'sistem', label: 'Manajemen Sistem', icon: 'shield', items: [
     { key: 'pendaftaran', label: 'Pendaftaran & Akun', path: '/sistem/akun', icon: 'users', roles: ['SUPERADMIN'] },
     { key: 'ai', label: 'AI Engine & Analisa Guru', path: '/sistem/ai', icon: 'bot', roles: ['SUPERADMIN'] },
