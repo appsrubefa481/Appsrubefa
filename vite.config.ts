@@ -3,7 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import type { IncomingMessage } from 'node:http';
-import { handleRpc } from './api/_lib/rpc.ts';
+import { handleRpc } from './api/rpc.ts';
 
 // Saat `npm run dev`, /api/rpc dilayani oleh handler yang SAMA dengan Vercel Function,
 // sehingga perilaku cookie dan proxy di komputer lokal identik dengan produksi.
