@@ -9,8 +9,8 @@ import { pesanAkun, type DataAkun, type JenisAkun } from '@/services/parentServi
  * Password hanya ada di memori komponen ini; tidak disimpan di browser dan hilang saat dialog ditutup.
  */
 export function AkunBaruDialog({ akun, nama, jenis = 'ORANG_TUA', onClose }: { akun: DataAkun | null; nama: string; jenis?: JenisAkun; onClose: () => void }) {
-  const siapa = jenis === 'PENGAJAR' ? 'pengajar' : 'orang tua';
-  const Siapa = jenis === 'PENGAJAR' ? 'Pengajar' : 'Orang tua';
+  const siapa = jenis === 'PENGAJAR' ? 'pengajar' : jenis === 'ORANG_TUA' ? 'orang tua' : 'pemilik akun';
+  const Siapa = jenis === 'PENGAJAR' ? 'Pengajar' : jenis === 'ORANG_TUA' ? 'Orang tua' : 'Pemilik akun';
   const ref = useNativeDialog(!!akun, onClose);
   const titleId = useId();
   const [disalin, setDisalin] = useState('');
@@ -30,7 +30,7 @@ export function AkunBaruDialog({ akun, nama, jenis = 'ORANG_TUA', onClose }: { a
     ? ([
         ['Username', akun.username],
         ...(akun.email ? [['Email (bisa untuk login)', akun.email]] : []),
-        ['Password awal', akun.password_awal],
+        [jenis === 'RESET' ? 'Password sementara' : 'Password awal', akun.password_awal],
       ] as [string, string][])
     : [];
 
@@ -41,7 +41,7 @@ export function AkunBaruDialog({ akun, nama, jenis = 'ORANG_TUA', onClose }: { a
           <div className="flex items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-success-bg text-success"><KeyRound className="h-5 w-5" aria-hidden="true" /></span>
             <div>
-              <h2 id={titleId} className="text-lg font-bold">Akun login dibuat</h2>
+              <h2 id={titleId} className="text-lg font-bold">{jenis === 'RESET' ? 'Password direset' : 'Akun login dibuat'}</h2>
               <p className="text-sm text-ink-muted">Untuk {nama}. Berikan data ini ke {siapa}.</p>
             </div>
           </div>

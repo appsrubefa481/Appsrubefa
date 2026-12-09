@@ -50,6 +50,8 @@ const PortalInvoicesPage = portal('PortalInvoicesPage');
 const StudentIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.StudentIntelPage })));
 const OpsIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.OpsIntelPage })));
 const FinanceIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.FinanceIntelPage })));
+const AccountAdminPage = lazy(() => import('@/pages/admin/AccountAdminPage').then((m) => ({ default: m.AccountAdminPage })));
+const AiSettingsPage = lazy(() => import('@/pages/admin/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -81,6 +83,8 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/data/orang-tua': ParentsPage,
   '/data/relasi-orang-tua': ParentRelationsPage,
   '/sistem/ai': AiAnalysisPage,
+  '/sistem/akun': AccountAdminPage,
+  '/sistem/ai/pengaturan': AiSettingsPage,
   '/data/pengajar': TeachersPage,
   '/akademik/kelas': ClassesPage,
   '/akademik/jadwal': SchedulesPage,
