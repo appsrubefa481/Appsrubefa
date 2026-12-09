@@ -35,6 +35,7 @@
     "tests/students.test.ts",
     "tests/summary.test.ts",
     "tests/tq.test.ts",
-    "tests/teachers.test.ts"
+    "tests/teachers.test.ts",
+    "tests/classes.test.ts"
   ]
 }

@@ -17,6 +17,8 @@ const ParentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').the
 const StudentsPage = lazy(() => import('@/pages/admin/StudentsPage').then((m) => ({ default: m.StudentsPage })));
 const ParentsPage = lazy(() => import('@/pages/admin/ParentsPage').then((m) => ({ default: m.ParentsPage })));
 const ParentRelationsPage = lazy(() => import('@/pages/admin/ParentRelationsPage').then((m) => ({ default: m.ParentRelationsPage })));
+const ClassesPage = lazy(() => import('@/pages/admin/ClassesPage').then((m) => ({ default: m.ClassesPage })));
+const StudentClassPage = lazy(() => import('@/pages/admin/StudentClassPage').then((m) => ({ default: m.StudentClassPage })));
 const TeachersPage = lazy(() => import('@/pages/admin/TeachersPage').then((m) => ({ default: m.TeachersPage })));
 const AiAnalysisPage = lazy(() => import('@/pages/admin/AiAnalysisPage').then((m) => ({ default: m.AiAnalysisPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
@@ -51,6 +53,8 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/data/relasi-orang-tua': ParentRelationsPage,
   '/sistem/ai': AiAnalysisPage,
   '/data/pengajar': TeachersPage,
+  '/akademik/kelas': ClassesPage,
+  '/data/relasi-kelas': StudentClassPage,
 };
 
 /** Halaman modul: hanya tampil bila menu diizinkan (tampilan saja; backend tetap memeriksa). */
