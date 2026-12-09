@@ -94,7 +94,7 @@ export const STAFF_NAV: NavGroup[] = [
   ] },
   { key: 'sistem', label: 'Manajemen Sistem', icon: 'shield', items: [
     { key: 'pendaftaran', label: 'Pendaftaran & Akun', path: '/sistem/akun', icon: 'users', roles: ['SUPERADMIN'] },
-    { key: 'ai', label: 'AI Engine', path: '/sistem/ai', icon: 'bot', roles: ['SUPERADMIN'] },
+    { key: 'ai', label: 'AI Engine & Analisa Guru', path: '/sistem/ai', icon: 'bot', roles: ['SUPERADMIN'] },
   ] },
 ];
 

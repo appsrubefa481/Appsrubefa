@@ -15,6 +15,9 @@ const FinanceDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then
 const TeacherDashboard = lazy(() => import('@/pages/admin/StaffDashboards').then((m) => ({ default: m.TeacherDashboard })));
 const ParentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.ParentDashboard })));
 const StudentsPage = lazy(() => import('@/pages/admin/StudentsPage').then((m) => ({ default: m.StudentsPage })));
+const ParentsPage = lazy(() => import('@/pages/admin/ParentsPage').then((m) => ({ default: m.ParentsPage })));
+const ParentRelationsPage = lazy(() => import('@/pages/admin/ParentRelationsPage').then((m) => ({ default: m.ParentRelationsPage })));
+const AiAnalysisPage = lazy(() => import('@/pages/admin/AiAnalysisPage').then((m) => ({ default: m.AiAnalysisPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -43,6 +46,9 @@ function RequireAuth({ children }: { children: ReactNode }) {
 const BUILT_PAGES: Record<string, ComponentType> = {
   '/portal/pembayaran': PaymentsPage,
   '/data/siswa': StudentsPage,
+  '/data/orang-tua': ParentsPage,
+  '/data/relasi-orang-tua': ParentRelationsPage,
+  '/sistem/ai': AiAnalysisPage,
 };
 
 /** Halaman modul: hanya tampil bila menu diizinkan (tampilan saja; backend tetap memeriksa). */

@@ -6,6 +6,7 @@ import {
   QuickAccessGrid, SectionCard, SessionList, StatisticCard, WeekStrip, WelcomeBanner,
 } from '@/components/dashboard/Widgets';
 import { StatusBadge } from '@/components/ui';
+import { TeacherQualitySection } from '@/components/dashboard/TeacherQuality';
 import {
   useAnnouncements, useCashBalance, useClasses, useFinanceOverview, useInvoices, usePayments, usePendingChanges, useSessions, useStudents, useTeachers,
 } from '@/hooks/useDashboardData';
@@ -147,6 +148,8 @@ export function AdminDashboard({ withFinance }: { withFinance: boolean }) {
           </>
         }
       />
+
+      <TeacherQualitySection />
     </div>
   );
 }
