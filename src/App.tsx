@@ -47,6 +47,9 @@ const PortalAttendancePage = portal('PortalAttendancePage');
 const PortalGradesPage = portal('PortalGradesPage');
 const PortalRightsPage = portal('PortalRightsPage');
 const PortalInvoicesPage = portal('PortalInvoicesPage');
+const StudentIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.StudentIntelPage })));
+const OpsIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.OpsIntelPage })));
+const FinanceIntelPage = lazy(() => import('@/pages/admin/IntelligencePages').then((m) => ({ default: m.FinanceIntelPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
 const StudentDashboard = lazy(() => import('@/pages/parent/PortalDashboards').then((m) => ({ default: m.StudentDashboard })));
 
@@ -96,6 +99,9 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/keuangan/pembayaran': FinancePaymentsPage,
   '/keuangan/kwitansi': ReceiptsPage,
   '/keuangan/rekening': RekeningPage,
+  '/intelligence/siswa': StudentIntelPage,
+  '/intelligence/operasional': OpsIntelPage,
+  '/intelligence/keuangan': FinanceIntelPage,
   '/portal/profil': PortalProfilePage,
   '/portal/jadwal': PortalSchedulePage,
   '/portal/absensi': PortalAttendancePage,
