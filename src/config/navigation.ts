@@ -97,6 +97,9 @@ export const STAFF_NAV: NavGroup[] = [
     { key: 'format-observasi', label: 'Format Observasi Kelas', path: '/kualitas-guru/format-observasi', icon: 'file', roles: ['SUPERADMIN', 'ADMIN'] },
     { key: 'format-kuesioner', label: 'Format Kuesioner Siswa', path: '/kualitas-guru/format-kuesioner', icon: 'pencil', roles: ['SUPERADMIN', 'ADMIN'] },
     { key: 'format-tes', label: 'Format Tes Kompetensi', path: '/kualitas-guru/format-tes', icon: 'settings', roles: ['SUPERADMIN', 'ADMIN'] },
+    { key: 'bank-soal-guru', label: 'Bank Soal Kompetensi', path: '/kualitas-guru/bank-soal', icon: 'book', roles: ['SUPERADMIN', 'ADMIN'] },
+    { key: 'paket-tes-guru', label: 'Paket & Jadwal Tes', path: '/kualitas-guru/paket-tes', icon: 'calendar', roles: ['SUPERADMIN', 'ADMIN'] },
+    { key: 'tes-saya', label: 'Tes Kompetensi Saya', path: '/kualitas-guru/tes-saya', icon: 'pencil', roles: ['PENGAJAR'] },
   ] },
   { key: 'sistem', label: 'Manajemen Sistem', icon: 'shield', items: [
     { key: 'pendaftaran', label: 'Pendaftaran & Akun', path: '/sistem/akun', icon: 'users', roles: ['SUPERADMIN'] },

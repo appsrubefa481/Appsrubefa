@@ -112,6 +112,35 @@ export const tkaUjian: LayananUjian & { list: () => Promise<PaketTka[]> } = {
   kumpul: async (sesi_id) => tkaKeadaan(await call<Raw>('tka.exam.submit', { sesi_id })),
 };
 
+/* ---------- adaptor Tes Kompetensi Guru (tq.comp.exam.*; bentuk soal sama dengan TKA) ---------- */
+export function kompHasil(d: Raw): HasilUjian {
+  const sesi = (d.sesi ?? {}) as Raw;
+  const buka = d.hasil_dibuka === true;
+  return {
+    nama_paket: s(sesi.nama_paket), terbuka: buka, pesan: s(d.pesan) || undefined,
+    nilai: buka && sesi.skor !== null && sesi.skor !== undefined ? Number(sesi.skor) : null, nilai_maksimal: 100,
+    benar: sesi.jumlah_benar as number, salah: sesi.jumlah_salah as number, kosong: sesi.jumlah_kosong as number,
+    soal: ((d.hasil as Raw[]) ?? []).map((x) => {
+      const b = bentukTka(s(x.bentuk));
+      return {
+        nomor: Number(x.nomor), pertanyaan: s(x.pertanyaan), status: s(x.status), bentuk: b, pembahasan: s(x.pembahasan) || undefined,
+        opsi: ((x.opsi as Raw[]) ?? []).map((o) => (b === 'KATEGORI'
+          ? { opsi_id: s(o.opsi_id), teks: s(o.teks_opsi), dipilih: false, kunci: false, kategoriKunci: s(o.kategori_opsi) }
+          : { opsi_id: s(o.opsi_id), teks: s(o.teks_opsi), dipilih: false, kunci: o.status_benar === true })),
+      };
+    }),
+  };
+}
+const kompKeadaan = (d: Raw): Keadaan => (Array.isArray(d.soal) && d.sisa_detik !== undefined ? { selesai: false, muatan: tkaMuatan(d) } : { selesai: true, hasil: kompHasil(d) });
+export interface PaketKomp { paket_id: string; kode_paket: string; nama_paket: string; periode?: string; jumlah_soal?: number; durasi_menit?: number; tanggal_mulai?: string; tanggal_selesai?: string; status_saya: string; sesi_id?: string }
+export const kompUjian: LayananUjian & { list: () => Promise<PaketKomp[]> } = {
+  list: async () => (await call<{ items: PaketKomp[] }>('tq.comp.exam.list'))?.items ?? [],
+  mulai: async (paket_id) => kompKeadaan(await call<Raw>('tq.comp.exam.start', { paket_id })),
+  state: async (sesi_id) => kompKeadaan(await call<Raw>('tq.comp.exam.state', { sesi_id })),
+  jawab: (sesi_id, soal_id, jawaban) => call('tq.comp.exam.answer', { sesi_id, soal_id, jawaban }),
+  kumpul: async (sesi_id) => kompKeadaan(await call<Raw>('tq.comp.exam.submit', { sesi_id })),
+};
+
 /** Apakah soal sudah dijawab (untuk navigasi & peringatan sebelum kumpul). */
 export function terjawab(j: Jawaban | undefined | null): boolean {
   if (j === undefined || j === null || j === '') return false;
