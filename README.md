@@ -106,4 +106,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 4x | Kualitas Guru: format lembar observasi kelas, format kuesioner siswa, aturan bawaan tes kompetensi (ubah & cetak) | selesai (PR #28) |
 | 4y | Pengaturan Lembaga (identitas, kontak, logo); nama & logo lembaga + "RUBEFA SMART SYSTEM" di semua dasbor dan login | selesai (PR #29) |
 | 4z | Ekspor & Impor Data master (program, pengajar, kelas, siswa, orang tua, relasi, jadwal) lewat Excel | selesai (PR #30) |
+| 5a | Tes Kompetensi Guru: bank soal, paket & jadwal tes, hasil, halaman Tes Kompetensi Saya untuk pengajar | selesai (PR #31) |
 | 4 | Halaman modul lainnya | belum |

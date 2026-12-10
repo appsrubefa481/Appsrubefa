@@ -7,7 +7,7 @@ import { ConfirmationDialog, ErrorBox } from '@/components/shared/Dialogs';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
 import { ExamRunner } from '@/components/exam/ExamRunner';
 import { ApiError, call, errorMessage } from '@/services/apiClient';
-import { asmUjian, tkaUjian, type Keadaan } from '@/services/examService';
+import { asmUjian, kompUjian, tkaUjian, type Keadaan } from '@/services/examService';
 import { formatTanggal } from '@/utils/format';
 import { cn } from '@/lib/cn';
 
@@ -117,6 +117,45 @@ export function PortalTkaPage() {
       <ConfirmationDialog open={!!mulai} title="Mulai ujian TKA?" confirmLabel="Mulai" onClose={() => setMulai(null)}
         message={<><b>{mulai?.nama}</b>{mulai?.jumlah ? `: ${mulai.jumlah} soal` : ''}{mulai?.durasi ? `, waktu ${mulai.durasi} menit` : ''}. Waktu berjalan sejak dimulai dan tetap berjalan walau halaman ditutup. Ujian hanya bisa dikerjakan sekali.</>}
         onConfirm={async () => { const m = mulai; setMulai(null); if (m) await a.buka(() => tkaUjian.mulai(m.id), m.id); }} />
+    </div>
+  );
+}
+
+/* ================= Tes Kompetensi Guru (pengajar) ================= */
+export function TeacherCompetencyTestPage() {
+  const a = useAlurUjian('tq.comp.exam.list');
+  const q = useQuery({ queryKey: [a.uid, 'tq.comp.exam.list'], queryFn: kompUjian.list, enabled: a.role === 'PENGAJAR' && !a.aktif, retry: false });
+  const [mulai, setMulai] = useState<null | { id: string; nama: string; durasi: number; jumlah: number }>(null);
+  if (a.role !== 'PENGAJAR') return <EmptyState title="Khusus pengajar" description="Tes kompetensi dikerjakan dari akun pengajar." />;
+  if (a.aktif) return <ExamRunner layanan={kompUjian} awal={a.aktif} onKeluar={a.keluar} />;
+  const items = q.data ?? [];
+  return (
+    <div className="flex flex-col gap-4">
+      <div><h1 className="text-2xl font-extrabold">Tes Kompetensi Saya</h1><p className="text-sm text-ink-muted">Tes pedagogik, profesional, kepribadian, dan sosial untuk pengembangan diri</p></div>
+      {a.galat && <ErrorBox message={a.galat} />}
+      {q.isLoading ? <LoadingSkeleton rows={3} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !items.length ? <EmptyState title="Belum ada tes" description="Tes kompetensi yang dibuka untuk Anda akan muncul di sini." /> : (
+        <ul className="flex flex-col gap-3">
+          {items.map((p) => {
+            const st = STATUS[p.status_saya] ?? { teks: label(p.status_saya), tone: 'neutral' as const };
+            return (
+              <li key={p.paket_id}>
+                <Card className="flex flex-col gap-2 p-4">
+                  <div className="flex items-start justify-between gap-2"><div><div className="font-bold">{p.nama_paket}</div><div className="text-xs text-ink-muted">{[p.periode, p.jumlah_soal ? `${p.jumlah_soal} soal` : '', p.durasi_menit ? `${p.durasi_menit} menit` : ''].filter(Boolean).join(' · ')}</div></div><StatusBadge tone={st.tone}>{st.teks}</StatusBadge></div>
+                  {p.tanggal_selesai && <div className="text-xs text-ink-muted">Ditutup {waktu(p.tanggal_selesai)}</div>}
+                  <div className="flex flex-wrap gap-2">
+                    {p.status_saya === 'BELUM_DIKERJAKAN' && <Button size="sm" onClick={() => setMulai({ id: p.paket_id, nama: p.nama_paket, durasi: Number(p.durasi_menit) || 0, jumlah: Number(p.jumlah_soal) || 0 })}><PlayCircle className="h-4 w-4" aria-hidden="true" /> Mulai</Button>}
+                    {p.status_saya === 'BERJALAN' && p.sesi_id && <Button size="sm" loading={a.memuat === p.paket_id} onClick={() => void a.buka(() => kompUjian.state(p.sesi_id!), p.paket_id)}><PlayCircle className="h-4 w-4" aria-hidden="true" /> Lanjutkan</Button>}
+                    {p.status_saya === 'SELESAI' && p.sesi_id && <Button size="sm" variant="secondary" loading={a.memuat === p.paket_id} onClick={() => void a.buka(() => kompUjian.state(p.sesi_id!), p.paket_id)}><BookOpen className="h-4 w-4" aria-hidden="true" /> Lihat hasil</Button>}
+                  </div>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ConfirmationDialog open={!!mulai} title="Mulai tes kompetensi?" confirmLabel="Mulai" onClose={() => setMulai(null)}
+        message={<><b>{mulai?.nama}</b>{mulai?.jumlah ? `: ${mulai.jumlah} soal` : ''}{mulai?.durasi ? `, waktu ${mulai.durasi} menit` : ''}. Waktu tetap berjalan walau halaman ditutup. Tes hanya bisa dikerjakan sekali; hasil dibuka oleh pengelola.</>}
+        onConfirm={async () => { const m = mulai; setMulai(null); if (m) await a.buka(() => kompUjian.mulai(m.id), m.id); }} />
     </div>
   );
 }
