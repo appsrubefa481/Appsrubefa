@@ -53,6 +53,7 @@
     "tests/masterexcel.test.ts",
     "tests/tqkomp.test.ts",
     "tests/tkaform.test.ts",
-    "tests/absguru.test.ts"
+    "tests/absguru.test.ts",
+    "tests/profil.test.ts"
   ]
 }

@@ -137,6 +137,7 @@ export function TeachersPage() {
     { key: 'nama', header: 'Nama', cell: (g) => <div><div className="font-semibold">{g.nama_lengkap}</div><div className="text-xs text-ink-muted">{g.kode_pengajar || g.pengajar_id}</div></div> },
     { key: 'kontak', header: 'Kontak', cell: (g) => <div className="text-[13px]"><div>{g.no_whatsapp || '-'}</div><div className="text-ink-muted">{g.email || '-'}</div></div> },
     { key: 'keahlian', header: 'Keahlian', cell: (g) => <span className="text-[13px]">{g.keahlian_utama || '-'}</span> },
+    { key: 'pendidikan', header: 'Pendidikan', cell: (g) => { const x = g as unknown as Record<string, string>; return <span className="text-[13px]">{x.pendidikan_terakhir ? `${x.pendidikan_terakhir}${x.jurusan_pendidikan ? ' ' + x.jurusan_pendidikan : ''}` : '-'}{x.institusi_pendidikan ? <span className="block text-xs text-ink-muted">{x.institusi_pendidikan}</span> : null}</span>; } },
     { key: 'kelas', header: 'Kelas diampu', cell: (g) => <KelasList id={g.pengajar_id} /> },
     { key: 'gabung', header: 'Bergabung', cell: (g) => <span className="text-[13px]">{g.tanggal_bergabung ? formatTanggal(g.tanggal_bergabung) : '-'}</span> },
     { key: 'akun', header: 'Akun login', cell: akun },
