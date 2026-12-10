@@ -43,6 +43,7 @@ export const STAFF_NAV: NavGroup[] = [
     { key: 'pengajar', label: 'Data Pengajar', path: '/data/pengajar', icon: 'user', menu: 'PENGAJAR' },
     { key: 'relasi-ortu', label: 'Relasi Siswa & Orang Tua', path: '/data/relasi-orang-tua', icon: 'link', menu: 'RELASI_SISWA_ORANG_TUA' },
     { key: 'relasi-kelas', label: 'Relasi Siswa & Kelas', path: '/data/relasi-kelas', icon: 'link', menu: 'RELASI_SISWA_KELAS' },
+    { key: 'ekspor-impor', label: 'Ekspor & Impor Data', path: '/data/ekspor-impor', icon: 'file', roles: ['SUPERADMIN', 'ADMIN'] },
   ] },
   { key: 'akademik', label: 'Akademik', icon: 'graduation', items: [
     { key: 'program', label: 'Program', path: '/akademik/program', icon: 'layers', roles: ['SUPERADMIN', 'ADMIN'] },

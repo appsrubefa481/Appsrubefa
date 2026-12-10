@@ -55,6 +55,7 @@ const AccountAdminPage = lazy(() => import('@/pages/admin/AccountAdminPage').the
 const AiSettingsPage = lazy(() => import('@/pages/admin/AiSettingsPage').then((m) => ({ default: m.AiSettingsPage })));
 const AccessSettingsPage = lazy(() => import('@/pages/admin/AccessSettingsPage').then((m) => ({ default: m.AccessSettingsPage })));
 const LembagaSettingsPage = lazy(() => import('@/pages/admin/LembagaSettingsPage').then((m) => ({ default: m.LembagaSettingsPage })));
+const MasterExcelPage = lazy(() => import('@/pages/admin/MasterExcelPage').then((m) => ({ default: m.MasterExcelPage })));
 const ObservationFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.ObservationFormatPage })));
 const SurveyFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.SurveyFormatPage })));
 const CompetencyFormatPage = lazy(() => import('@/pages/admin/TqFormatPages').then((m) => ({ default: m.CompetencyFormatPage })));
@@ -110,6 +111,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/sistem/ai/pengaturan': AiSettingsPage,
   '/sistem/hak-akses': AccessSettingsPage,
   '/sistem/lembaga': LembagaSettingsPage,
+  '/data/ekspor-impor': MasterExcelPage,
   '/kualitas-guru/format-observasi': ObservationFormatPage,
   '/kualitas-guru/format-kuesioner': SurveyFormatPage,
   '/kualitas-guru/format-tes': CompetencyFormatPage,
