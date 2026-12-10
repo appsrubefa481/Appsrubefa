@@ -83,6 +83,12 @@ export function LoginPage() {
               Daftar
             </Link>
           </p>
+          <p className="text-center text-[13px] text-ink-muted">
+            Calon siswa baru?{' '}
+            <Link to="/daftar-siswa" className="font-bold text-primary hover:text-primary-dark">
+              Isi formulir pendaftaran siswa
+            </Link>
+          </p>
         </form>
       </section>
     </div>
