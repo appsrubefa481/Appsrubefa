@@ -23,6 +23,7 @@ const StudentClassPage = lazy(() => import('@/pages/admin/StudentClassPage').the
 const SchedulesPage = lazy(() => import('@/pages/admin/SchedulesPage').then((m) => ({ default: m.SchedulesPage })));
 const GradesPage = lazy(() => import('@/pages/admin/GradesPage').then((m) => ({ default: m.GradesPage })));
 const SessionsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.SessionsPage })));
+const TeacherAttendancePage = lazy(() => import('@/pages/admin/TeacherAttendancePage').then((m) => ({ default: m.TeacherAttendancePage })));
 const AttendancePage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.AttendancePage })));
 const ChangeRequestsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.ChangeRequestsPage })));
 const RightsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.RightsPage })));
@@ -129,6 +130,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/komunikasi/pengumuman': AnnouncementsPage,
   '/portal/pengumuman': PortalAnnouncementsPage,
   '/absensi/siswa': AttendancePage,
+  '/absensi/guru': TeacherAttendancePage,
   '/absensi/pengajuan': ChangeRequestsPage,
   '/absensi/hak-pengganti': RightsPage,
   '/absensi/log': AbsLogPage,
