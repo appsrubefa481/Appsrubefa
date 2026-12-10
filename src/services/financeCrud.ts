@@ -44,6 +44,12 @@ export const invoiceCrud = {
   create: (data: Record<string, unknown>) => call<{ tagihan_id: string; nomor_tagihan?: string }>('invoices.create', { data }),
   details: async (id: string) => { const d = await call<unknown>('invoices.details.get', { id }); return arr<DetailTagihanBaris>(Array.isArray(d) ? d : (d as { detail_tagihan?: unknown; details?: unknown })?.detail_tagihan ?? (d as { details?: unknown })?.details); },
   cancel: (id: string) => call<unknown>('invoices.deactivate', { id }),
+  /** Batch 20b: PDF invoice dibuat langsung oleh backend (admin & portal untuk tagihan anak sendiri). */
+  pdf: (id: string) => call<{ nama: string; mime: string; base64: string; nomor_tagihan: string }>('invoices.pdf', { id }),
+  /** Batch 20b: ubah tagihan; bila sudah dijurnal backend mencatat jurnal koreksi selisih (alasan wajib). */
+  revise: (id: string, data: Record<string, unknown>, alasan: string) => call<{ tagihan_id: string; jurnal_koreksi?: string | boolean | null }>('invoices.revise', { id, data, alasan }),
+  /** Batch 20b: batalkan tagihan; bila sudah dijurnal backend mencatat jurnal pembalik (alasan wajib). */
+  batal: (id: string, alasan: string) => call<{ tagihan_id: string; jurnal_pembalik?: string | boolean | null }>('invoices.cancel', { id, alasan }),
 };
 export const paymentCrud = {
   list: async () => arr<PembayaranLengkap>(await call<unknown>('payments.list')),
