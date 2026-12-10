@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, ChevronDown, ChevronRight, Send, UserRound } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, Download, Send, UserRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Card, Field, Input, StatusBadge } from '@/components/ui';
 import { ErrorBox, FormModal } from '@/components/shared/Dialogs';
@@ -16,7 +16,7 @@ import { TONE_TAGIHAN, bisaDibayar } from '@/pages/admin/FinancePages';
 import { bagianTanggal, hariBackend, tambahHari, tanggalJakarta } from '@/utils/dates';
 import { HARI, LABEL_HARI, jamHHMM } from '@/utils/schedule';
 import { formatHariTanggal, formatRupiah, formatTanggal } from '@/utils/format';
-import { cekBerkas, fileKeBase64 } from '@/utils/download';
+import { cekBerkas, fileKeBase64, unduhBase64 } from '@/utils/download';
 import { cn } from '@/lib/cn';
 import type { Siswa } from '@/types/entities';
 
@@ -309,6 +309,8 @@ export function PortalInvoicesPage() {
   const bayar = useQuery({ queryKey: [uid, 'payments.list'], queryFn: async () => (await call<unknown>('payments.list')) as { tagihan_id: string; status_verifikasi: string; nominal_pembayaran: unknown }[], enabled: can('PEMBAYARAN'), retry: false });
   const [kirim, setKirim] = useState<TagihanLengkap | null>(null);
   const [notice, setNotice] = useState('');
+  const [unduh, setUnduh] = useState('');
+  const [galat, setGalat] = useState('');
   const menungguUntuk = (id: string) => (Array.isArray(bayar.data) ? bayar.data : []).filter((p) => p.tagihan_id === id && String(p.status_verifikasi).toUpperCase() === 'MENUNGGU').reduce((s, p) => s + (Number(p.nominal_pembayaran) || 0), 0);
   return (
     <PortalShell title="Tagihan" sub="Tagihan belajar dan status pembayarannya">
@@ -321,6 +323,7 @@ export function PortalInvoicesPage() {
         return (
           <div className="flex flex-col gap-3">
             {notice && <div role="status" className="flex items-start justify-between gap-3 rounded-input bg-success-bg px-3.5 py-3 text-[13px] text-success"><span>{notice}</span><button className="font-semibold" onClick={() => setNotice('')}>Tutup</button></div>}
+            {galat && <ErrorBox message={galat} />}
             <Card className="flex items-center justify-between p-4"><span className="text-sm text-ink-muted">Total belum dibayar</span><b className="text-xl">{formatRupiah(sisa)}</b></Card>
             {!rows.length ? <EmptyState title="Belum ada tagihan" description="Tagihan akan muncul di sini setelah diterbitkan admin keuangan." /> : (
               <ul className="flex flex-col gap-2.5">
@@ -332,9 +335,14 @@ export function PortalInvoicesPage() {
                         <div className="flex items-start justify-between gap-2"><div><div className="font-bold">{t.periode_tagihan || t.nomor_tagihan}</div><div className="text-xs text-ink-muted">{t.nomor_tagihan} · jatuh tempo {formatTanggal(t.tanggal_jatuh_tempo)}</div></div><StatusBadge tone={TONE_TAGIHAN[String(t.status_tagihan)] ?? 'neutral'}>{label(t.status_tagihan)}</StatusBadge></div>
                         <div className="text-[14px]">Total {formatRupiah(t.total_tagihan)} · sisa <b>{formatRupiah(t.sisa_tagihan)}</b></div>
                         {tunggu > 0 && bisaDibayar(t) && <p className="rounded-input bg-warning-bg px-3 py-2 text-[13px] text-warning">Bukti transfer {formatRupiah(tunggu)} sedang diperiksa admin.</p>}
-                        {bisaDibayar(t) && Number(t.sisa_tagihan) - tunggu > 0 && (
-                          <Button size="sm" className="self-start" onClick={() => setKirim(t)} aria-label={`Kirim bukti transfer ${t.nomor_tagihan}`}><Send className="h-4 w-4" aria-hidden="true" /> Kirim bukti transfer</Button>
-                        )}
+                        <div className="flex flex-wrap gap-2">
+                          {bisaDibayar(t) && Number(t.sisa_tagihan) - tunggu > 0 && (
+                            <Button size="sm" onClick={() => setKirim(t)} aria-label={`Kirim bukti transfer ${t.nomor_tagihan}`}><Send className="h-4 w-4" aria-hidden="true" /> Kirim bukti transfer</Button>
+                          )}
+                          <Button size="sm" variant="secondary" disabled={unduh === t.tagihan_id} aria-label={`Unduh invoice ${t.nomor_tagihan}`}
+                            onClick={async () => { setUnduh(t.tagihan_id); setGalat(''); try { const d = await invoiceCrud.pdf(t.tagihan_id); unduhBase64(d.base64, d.mime, d.nama); } catch (e) { setGalat(errorMessage(e)); } finally { setUnduh(''); } }}>
+                            <Download className="h-4 w-4" aria-hidden="true" /> {unduh === t.tagihan_id ? 'Menyiapkan…' : 'Unduh invoice'}</Button>
+                        </div>
                       </Card>
                     </li>
                   );

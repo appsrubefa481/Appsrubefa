@@ -6,7 +6,7 @@ import { Button, Field, Input, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, ErrorBox, FormModal, dialogClass, useNativeDialog } from '@/components/shared/Dialogs';
 import { DataTable, FilterSelect, Pagination, SearchBar, type Column } from '@/components/tables/ListTools';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
-import { errorMessage } from '@/services/apiClient';
+import { ApiError, errorMessage } from '@/services/apiClient';
 import { financeService } from '@/services/dashboardServices';
 import { studentCrud } from '@/services/studentService';
 import { classCrud } from '@/services/classService';
@@ -180,6 +180,35 @@ export function validasiTagihan(f: FormTagihan): string {
   return validasiRincian(f.rincian);
 }
 
+function RincianFieldset({ rincian, setRincian }: { rincian: Rincian[]; setRincian: (r: Rincian[]) => void }) {
+  const ubahR = (i: number, key: keyof Rincian) => (e: { target: { value: string } }) => setRincian(rincian.map((r, j) => (j === i ? { ...r, [key]: e.target.value } : r)));
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-input border border-line p-3">
+      <legend className="px-1 text-sm font-bold">Rincian tagihan</legend>
+      {rincian.map((r, i) => (
+        <div key={i} className="flex flex-col gap-2 border-b border-line pb-3 last:border-0 last:pb-0">
+          <div className="grid gap-2 min-[480px]:grid-cols-[160px_1fr]">
+            <select aria-label={`Kategori rincian ${i + 1}`} className={sel} value={r.kategori_pendapatan} onChange={ubahR(i, 'kategori_pendapatan')}>
+              {KATEGORI_PENDAPATAN.map((k) => <option key={k} value={k}>{label(k)}</option>)}
+            </select>
+            <Input aria-label={`Deskripsi rincian ${i + 1}`} placeholder="Deskripsi, mis. SPP Desember" value={r.deskripsi} onChange={ubahR(i, 'deskripsi')} maxLength={120} />
+          </div>
+          <div className="grid grid-cols-[70px_1fr_1fr_auto] items-center gap-2">
+            <Input aria-label={`Jumlah rincian ${i + 1}`} inputMode="numeric" value={r.jumlah} onChange={ubahR(i, 'jumlah')} />
+            <Input aria-label={`Harga rincian ${i + 1}`} inputMode="numeric" placeholder="Harga" value={r.harga_satuan} onChange={ubahR(i, 'harga_satuan')} />
+            <Input aria-label={`Diskon rincian ${i + 1}`} inputMode="numeric" placeholder="Diskon" value={r.diskon} onChange={ubahR(i, 'diskon')} />
+            <button type="button" className="flex h-11 w-11 items-center justify-center rounded-button text-danger hover:bg-danger-bg disabled:opacity-40" disabled={rincian.length === 1} onClick={() => setRincian(rincian.filter((_, j) => j !== i))} aria-label={`Hapus rincian ${i + 1}`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+          </div>
+        </div>
+      ))}
+      <div className="flex items-center justify-between gap-2">
+        <Button type="button" variant="secondary" size="sm" onClick={() => setRincian([...rincian, { ...RINCIAN_KOSONG }])} disabled={rincian.length >= 20}><Plus className="h-4 w-4" aria-hidden="true" /> Tambah rincian</Button>
+        <span className="text-sm">Total: <b>{formatRupiah(totalRincian(rincian))}</b></span>
+      </div>
+    </fieldset>
+  );
+}
+
 function DetailTagihanDialog({ t, nama, bayar, onClose }: { t: TagihanLengkap | null; nama: (id: string) => string; bayar: PembayaranLengkap[]; onClose: () => void }) {
   const { user } = useAuth();
   const ref = useNativeDialog(!!t, onClose);
@@ -261,6 +290,12 @@ export function InvoicesPage() {
   const [detail, setDetail] = useState<TagihanLengkap | null>(null);
   const [bayarUntuk, setBayarUntuk] = useState<TagihanLengkap | null>(null);
   const [buat, setBuat] = useState(false);
+  const [ubah, setUbah] = useState<TagihanLengkap | null>(null);
+  const [fU, setFU] = useState<{ periode_tagihan: string; tanggal_jatuh_tempo: string; catatan: string; rincian: Rincian[]; alasan: string } | null>(null);
+  const [batal, setBatal] = useState<TagihanLengkap | null>(null);
+  const [unduh, setUnduh] = useState('');
+  const bolehUbah = can('TAGIHAN', 'ubah');
+  const bolehBatal = can('TAGIHAN', 'hapus') || can('TAGIHAN', 'verifikasi');
   const kosong: FormTagihan = { siswa_id: '', kelas_id: '', periode_tagihan: tanggalJakarta().slice(0, 7), tanggal_jatuh_tempo: '', catatan: '', rincian: [{ ...RINCIAN_KOSONG }] };
   const [f, setF] = useState<FormTagihan>(kosong);
 
@@ -279,7 +314,6 @@ export function InvoicesPage() {
     setNotice(pesan);
     await Promise.all(['invoices.list', 'payments.list', 'dashboard.summary', 'finance.overview'].map((k) => qc.invalidateQueries({ queryKey: [uid, k] })));
   };
-  const setR = (i: number, key: keyof Rincian) => (e: { target: { value: string } }) => setF((x) => ({ ...x, rincian: x.rincian.map((r, j) => (j === i ? { ...r, [key]: e.target.value } : r)) }));
   const setT = (key: keyof Omit<FormTagihan, 'rincian'>) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [key]: e.target.value }));
 
   async function simpanTagihan() {
@@ -296,6 +330,37 @@ export function InvoicesPage() {
     await segarkan(`Tagihan ${r?.nomor_tagihan ?? ''} sebesar ${formatRupiah(totalRincian(f.rincian))} diterbitkan untuk ${nama(f.siswa_id)}.`);
   }
 
+  async function pdf(t: TagihanLengkap) {
+    setUnduh(t.tagihan_id);
+    try { const d = await invoiceCrud.pdf(t.tagihan_id); unduhBase64(d.base64, d.mime, d.nama); }
+    catch (e) { setNotice(e instanceof ApiError && e.code === 'ACTION_NOT_FOUND' ? 'Unduh PDF invoice butuh backend Batch 20b.' : errorMessage(e)); }
+    finally { setUnduh(''); }
+  }
+  async function bukaUbah(t: TagihanLengkap) {
+    try {
+      const det = await invoiceCrud.details(t.tagihan_id);
+      setFU({ periode_tagihan: String(t.periode_tagihan ?? ''), tanggal_jatuh_tempo: String(t.tanggal_jatuh_tempo ?? '').slice(0, 10), catatan: String(t.catatan ?? '').replace(/\s*\[(Diubah|Dibatalkan)[^\]]*\]/g, ''), alasan: '',
+        rincian: det.length ? det.map((d) => ({ kategori_pendapatan: String(d.kategori_pendapatan ?? 'SPP'), deskripsi: String(d.deskripsi ?? ''), jumlah: String(d.jumlah ?? 1), harga_satuan: String(d.harga_satuan ?? ''), diskon: String(d.diskon ?? 0) })) : [{ ...RINCIAN_KOSONG }] });
+      setUbah(t);
+    } catch (e) { setNotice(errorMessage(e)); }
+  }
+  async function simpanUbah() {
+    if (!ubah || !fU) return;
+    if (!fU.periode_tagihan.trim()) throw new Error('Periode tagihan wajib diisi.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fU.tanggal_jatuh_tempo)) throw new Error('Tanggal jatuh tempo wajib diisi.');
+    const v = validasiRincian(fU.rincian); if (v) throw new Error(v);
+    if (fU.alasan.trim().length < 5) throw new Error('Tulis alasan perubahan (minimal 5 karakter).');
+    const totalBaru = totalRincian(fU.rincian);
+    if (totalBaru < (Number(ubah.total_terbayar) || 0)) throw new Error(`Total baru ${formatRupiah(totalBaru)} lebih kecil dari yang sudah dibayar ${formatRupiah(ubah.total_terbayar)}.`);
+    let r;
+    try {
+      r = await invoiceCrud.revise(ubah.tagihan_id, { periode_tagihan: fU.periode_tagihan.trim(), tanggal_jatuh_tempo: fU.tanggal_jatuh_tempo, catatan: fU.catatan.trim(),
+        detail_tagihan: fU.rincian.map((x) => ({ kategori_pendapatan: x.kategori_pendapatan, deskripsi: x.deskripsi.trim(), jumlah: rupiahBulat(x.jumlah), harga_satuan: rupiahBulat(x.harga_satuan), diskon: rupiahBulat(x.diskon || '0') })) }, fU.alasan.trim());
+    } catch (e) { throw new Error(e instanceof ApiError && e.code === 'ACTION_NOT_FOUND' ? 'Ubah tagihan butuh backend Batch 20b.' : errorMessage(e)); }
+    const no = ubah.nomor_tagihan; setUbah(null); setFU(null);
+    await segarkan(`Tagihan ${no} diubah${r?.jurnal_koreksi ? ' dan jurnal koreksi dicatat' : ''}. Total sekarang ${formatRupiah(totalBaru)}.`);
+  }
+
   const kolom: Column<Baris>[] = [
     { key: 'no', header: 'Tagihan', cell: (t) => <div><div className="font-semibold">{t.nomor_tagihan}</div><div className="text-xs text-ink-muted">Periode {t.periode_tagihan || '-'}</div></div> },
     { key: 'siswa', header: 'Siswa', cell: (t) => <span className="text-[13px]">{t.nama_siswa}</span> },
@@ -307,7 +372,10 @@ export function InvoicesPage() {
   const aksi = (t: Baris) => (
     <div className="flex flex-wrap justify-end gap-2">
       <Button variant="secondary" size="sm" onClick={() => setDetail(t)} aria-label={`Detail ${t.nomor_tagihan}`}><Eye className="h-4 w-4" aria-hidden="true" /> Detail</Button>
+      {String(t.status_tagihan).toUpperCase() !== 'DIBATALKAN' && <Button variant="secondary" size="sm" onClick={() => void pdf(t)} disabled={unduh === t.tagihan_id} aria-label={`Unduh PDF ${t.nomor_tagihan}`}><Download className="h-4 w-4" aria-hidden="true" /> {unduh === t.tagihan_id ? '…' : 'PDF'}</Button>}
       {bolehBayar && bisaDibayar(t) && <Button size="sm" onClick={() => setBayarUntuk(t)} aria-label={`Catat bayar ${t.nomor_tagihan}`}><Wallet className="h-4 w-4" aria-hidden="true" /> Catat bayar</Button>}
+      {bolehUbah && String(t.status_tagihan).toUpperCase() !== 'DIBATALKAN' && <Button variant="secondary" size="sm" onClick={() => void bukaUbah(t)} aria-label={`Ubah ${t.nomor_tagihan}`}><Pencil className="h-4 w-4" aria-hidden="true" /> Ubah</Button>}
+      {bolehBatal && String(t.status_tagihan).toUpperCase() !== 'DIBATALKAN' && !(Number(t.total_terbayar) > 0) && <Button variant="ghost" size="sm" onClick={() => setBatal(t)} aria-label={`Batalkan ${t.nomor_tagihan}`}><Ban className="h-4 w-4" aria-hidden="true" /> Batalkan</Button>}
     </div>
   );
 
@@ -334,10 +402,34 @@ export function InvoicesPage() {
           <Pagination page={hal.page} pageCount={hal.pageCount} total={tersaring.length} onPage={setPage} />
         </>
       )}
-      <p className="text-xs text-ink-muted">Tagihan langsung dicatat ke jurnal saat terbit, sehingga tidak bisa diubah atau dibatalkan dari aplikasi (aturan backend). Bila ada salah input, hubungi Superadmin untuk jurnal koreksi.</p>
+      <p className="text-xs text-ink-muted">Tagihan tercatat di jurnal saat terbit. Mengubah nilai tagihan otomatis membuat jurnal koreksi selisih; membatalkan membuat jurnal pembalik. Tagihan yang sudah ada pembayaran diterima tidak bisa dibatalkan, dan total barunya tidak boleh di bawah yang sudah dibayar.</p>
 
       <DetailTagihanDialog t={detail} nama={nama} bayar={bayar.data ?? []} onClose={() => setDetail(null)} />
       <CatatBayarModal open={!!bayarUntuk} tagihan={q.data ?? []} awal={bayarUntuk} onClose={() => setBayarUntuk(null)} onDone={(p) => { setBayarUntuk(null); void segarkan(p); }} />
+      <FormModal open={!!ubah && !!fU} title={`Ubah tagihan ${ubah?.nomor_tagihan ?? ''}`} description="Perubahan nilai dicatat sebagai jurnal koreksi. Pembayaran yang menunggu verifikasi harus diselesaikan dulu." submitLabel="Simpan perubahan" onClose={() => { setUbah(null); setFU(null); }} onSubmit={simpanUbah}>
+        {fU && (
+          <>
+            <div className="grid gap-4 min-[480px]:grid-cols-2">
+              <Field label="Periode *">{(id) => <Input id={id} value={fU.periode_tagihan} onChange={(e) => setFU({ ...fU, periode_tagihan: e.target.value })} maxLength={30} />}</Field>
+              <Field label="Jatuh tempo *">{(id) => <Input id={id} type="date" value={fU.tanggal_jatuh_tempo} onChange={(e) => setFU({ ...fU, tanggal_jatuh_tempo: e.target.value })} />}</Field>
+            </div>
+            <RincianFieldset rincian={fU.rincian} setRincian={(r) => setFU({ ...fU, rincian: r })} />
+            {ubah && Number(ubah.total_terbayar) > 0 && <p className="text-[13px] text-ink-muted">Sudah dibayar {formatRupiah(ubah.total_terbayar)}; total baru tidak boleh lebih kecil.</p>}
+            <Field label="Catatan">{(id) => <Input id={id} value={fU.catatan} onChange={(e) => setFU({ ...fU, catatan: e.target.value })} />}</Field>
+            <Field label="Alasan perubahan *" hint="Tercatat di catatan tagihan, jurnal, dan audit log.">{(id) => <Input id={id} value={fU.alasan} onChange={(e) => setFU({ ...fU, alasan: e.target.value })} maxLength={150} />}</Field>
+          </>
+        )}
+      </FormModal>
+      <ConfirmationDialog open={!!batal} title="Batalkan tagihan?" tone="danger" confirmLabel="Batalkan tagihan" reasonLabel="Alasan pembatalan" reasonRequired
+        message={<>Tagihan <b>{batal?.nomor_tagihan}</b> ({formatRupiah(batal?.total_tagihan)}) dibatalkan. Bila sudah tercatat di jurnal, sistem membuat jurnal pembalik otomatis. Tindakan ini tidak bisa dibatalkan.</>}
+        onClose={() => setBatal(null)} onConfirm={async (alasan) => {
+          if (!batal) return;
+          if (!alasan || alasan.trim().length < 5) throw new Error('Tulis alasan pembatalan (minimal 5 karakter).');
+          let r;
+          try { r = await invoiceCrud.batal(batal.tagihan_id, alasan.trim()); } catch (e) { throw new Error(e instanceof ApiError && e.code === 'ACTION_NOT_FOUND' ? 'Pembatalan tagihan butuh backend Batch 20b.' : errorMessage(e)); }
+          const no = batal.nomor_tagihan; setBatal(null);
+          await segarkan(`Tagihan ${no} dibatalkan${r?.jurnal_pembalik ? ' dan jurnal pembalik dicatat' : ''}.`);
+        }} />
       <FormModal open={buat} title="Buat tagihan" description="Tagihan langsung terbit dan tercatat di jurnal; periksa sebelum menyimpan." submitLabel="Terbitkan tagihan" onClose={() => setBuat(false)} onSubmit={simpanTagihan}>
         <div className="grid gap-4 min-[480px]:grid-cols-2">
           <Field label="Siswa *" hint={adaDaftar ? undefined : 'Daftar siswa tidak tersedia untuk role ini; ketik ID siswa (mis. SIS-...).'}>
@@ -359,29 +451,7 @@ export function InvoicesPage() {
           <Field label="Periode *" hint="Mis. 2026-12 atau Desember 2026.">{(id, d) => <Input id={id} aria-describedby={d} value={f.periode_tagihan} onChange={setT('periode_tagihan')} maxLength={30} />}</Field>
           <Field label="Jatuh tempo *">{(id) => <Input id={id} type="date" value={f.tanggal_jatuh_tempo} onChange={setT('tanggal_jatuh_tempo')} />}</Field>
         </div>
-        <fieldset className="flex flex-col gap-3 rounded-input border border-line p-3">
-          <legend className="px-1 text-sm font-bold">Rincian tagihan</legend>
-          {f.rincian.map((r, i) => (
-            <div key={i} className="flex flex-col gap-2 border-b border-line pb-3 last:border-0 last:pb-0">
-              <div className="grid gap-2 min-[480px]:grid-cols-[160px_1fr]">
-                <select aria-label={`Kategori rincian ${i + 1}`} className={sel} value={r.kategori_pendapatan} onChange={setR(i, 'kategori_pendapatan')}>
-                  {KATEGORI_PENDAPATAN.map((k) => <option key={k} value={k}>{label(k)}</option>)}
-                </select>
-                <Input aria-label={`Deskripsi rincian ${i + 1}`} placeholder="Deskripsi, mis. SPP Desember" value={r.deskripsi} onChange={setR(i, 'deskripsi')} maxLength={120} />
-              </div>
-              <div className="grid grid-cols-[70px_1fr_1fr_auto] items-center gap-2">
-                <Input aria-label={`Jumlah rincian ${i + 1}`} inputMode="numeric" value={r.jumlah} onChange={setR(i, 'jumlah')} />
-                <Input aria-label={`Harga rincian ${i + 1}`} inputMode="numeric" placeholder="Harga" value={r.harga_satuan} onChange={setR(i, 'harga_satuan')} />
-                <Input aria-label={`Diskon rincian ${i + 1}`} inputMode="numeric" placeholder="Diskon" value={r.diskon} onChange={setR(i, 'diskon')} />
-                <button type="button" className="flex h-11 w-11 items-center justify-center rounded-button text-danger hover:bg-danger-bg disabled:opacity-40" disabled={f.rincian.length === 1} onClick={() => setF((x) => ({ ...x, rincian: x.rincian.filter((_, j) => j !== i) }))} aria-label={`Hapus rincian ${i + 1}`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
-              </div>
-            </div>
-          ))}
-          <div className="flex items-center justify-between gap-2">
-            <Button type="button" variant="secondary" size="sm" onClick={() => setF((x) => ({ ...x, rincian: [...x.rincian, { ...RINCIAN_KOSONG }] }))} disabled={f.rincian.length >= 20}><Plus className="h-4 w-4" aria-hidden="true" /> Tambah rincian</Button>
-            <span className="text-sm">Total: <b>{formatRupiah(totalRincian(f.rincian))}</b></span>
-          </div>
-        </fieldset>
+        <RincianFieldset rincian={f.rincian} setRincian={(r) => setF((x) => ({ ...x, rincian: r }))} />
         <Field label="Catatan">{(id) => <Input id={id} value={f.catatan} onChange={setT('catatan')} />}</Field>
       </FormModal>
     </div>
