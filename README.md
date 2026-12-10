@@ -110,4 +110,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 5b | Tagihan: unduh PDF invoice (admin & portal), ubah tagihan dengan jurnal koreksi, batalkan dengan jurnal pembalik | selesai (PR #32) |
 | 5c | TKA: rute referensi + formulir tulis/ubah soal dan buat/ubah paket di dashboard | selesai (PR #33) |
 | 6a | Dasbor Absensi Guru: rekap per guru, absen masuk mandiri pengajar, pencatatan izin/sakit/alpa/diganti oleh admin | selesai (PR #34) |
+| 6b | Profil Saya untuk semua akun (edit data diri), pendidikan terakhir guru, kolom pendidikan di Data Pengajar | selesai (PR #35) |
 | 4 | Halaman modul lainnya | belum |

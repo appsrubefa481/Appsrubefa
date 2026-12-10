@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Bell, ChevronDown, LogOut, Menu, Search, X } from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Bell, ChevronDown, LogOut, Menu, Search, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { visibleStaffNav, type NavGroup } from '@/config/navigation';
 import { Icon } from '@/components/shared/Icon';
@@ -47,7 +47,7 @@ export function StaffLayout() {
               <Bell className="h-5 w-5" aria-hidden="true" />
             </button>
             {user && (
-              <div className="flex items-center gap-2.5">
+              <Link to="/akun" title="Profil Saya" aria-label="Profil Saya" className="flex items-center gap-2.5 rounded-button hover:opacity-90">
                 <div className="hidden text-right tablet:block">
                   <div className="text-sm font-bold">{user.nama_lengkap}</div>
                   <div className="text-xs text-ink-muted">{ROLE_LABEL[user.role] ?? user.role}</div>
@@ -55,7 +55,7 @@ export function StaffLayout() {
                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-lavender text-sm font-extrabold text-primary" aria-hidden="true">
                   {inisial(user.nama_lengkap)}
                 </div>
-              </div>
+              </Link>
             )}
           </div>
         </header>
@@ -122,7 +122,10 @@ function Sidebar({ groups, onLogout, onClose }: { groups: NavGroup[]; onLogout: 
         )}
       </ul>
 
-      <button onClick={onLogout} className="mt-auto flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-ink-muted hover:bg-background hover:text-ink">
+      <NavLink to="/akun" onClick={onClose} className={({ isActive }) => cn('mt-auto flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-background hover:text-ink', isActive ? 'bg-lavender text-primary' : 'text-ink-muted')}>
+        <UserRound className="h-[18px] w-[18px]" aria-hidden="true" /> Profil Saya
+      </NavLink>
+      <button onClick={onLogout} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-ink-muted hover:bg-background hover:text-ink">
         <LogOut className="h-[18px] w-[18px]" aria-hidden="true" /> Keluar
       </button>
     </nav>
