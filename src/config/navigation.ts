@@ -54,7 +54,7 @@ export const STAFF_NAV: NavGroup[] = [
   { key: 'absensi', label: 'Absensi', icon: 'clipboard', items: [
     { key: 'sesi', label: 'Sesi Belajar & Peserta', path: '/absensi/sesi', icon: 'calendar', menu: 'ABS_SESI' },
     { key: 'absensi', label: 'Absensi Siswa', path: '/absensi/siswa', icon: 'clipboard', menu: 'ABS_ABSENSI' },
-    { key: 'absensi-guru', label: 'Absensi Guru', path: '/absensi/guru', icon: 'users', roles: ['SUPERADMIN', 'ADMIN', 'PENGAJAR'] },
+    { key: 'absensi-guru', label: 'Absensi Saya (Guru)', path: '/absensi/guru', icon: 'users', roles: ['PENGAJAR'] },
     { key: 'pengajuan', label: 'Pengajuan Perubahan', path: '/absensi/pengajuan', icon: 'pencil', menu: 'ABS_PENGAJUAN' },
     { key: 'hak-pengganti', label: 'Hak Pengganti', path: '/absensi/hak-pengganti', icon: 'link', menu: 'ABS_HAK_PENGGANTI' },
     { key: 'log', label: 'Log Absensi', path: '/absensi/log', icon: 'file', menu: 'ABS_LOG' },

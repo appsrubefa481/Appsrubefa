@@ -111,4 +111,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 5c | TKA: rute referensi + formulir tulis/ubah soal dan buat/ubah paket di dashboard | selesai (PR #33) |
 | 6a | Dasbor Absensi Guru: rekap per guru, absen masuk mandiri pengajar, pencatatan izin/sakit/alpa/diganti oleh admin | selesai (PR #34) |
 | 6b | Profil Saya untuk semua akun (edit data diri), pendidikan terakhir guru, kolom pendidikan di Data Pengajar | selesai (PR #35) |
+| 6c | Absensi guru mandiri: diisi guru sendiri per jadwal mengajar (absen masuk, izin/sakit), hanya terlihat oleh guru itu | selesai (PR #36) |
 | 4 | Halaman modul lainnya | belum |
