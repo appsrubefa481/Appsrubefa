@@ -61,9 +61,9 @@ export function unduhBlob(blob: Blob, nama: string): void {
 }
 
 /** Membaca lembar pertama .xlsx menjadi larik baris teks. */
-export async function bacaXlsx(f: File): Promise<string[][]> {
+export async function bacaXlsx(f: File, namaLembar?: string): Promise<string[][]> {
   const { default: readXlsxFile } = await import('read-excel-file/browser');
   const lembar = await readXlsxFile(f);
-  const pilih = lembar.find((l) => /soal/i.test(l.sheet)) ?? lembar[0];
+  const pilih = (namaLembar ? lembar.find((l) => l.sheet.toLowerCase() === namaLembar.toLowerCase()) : lembar.find((l) => /soal/i.test(l.sheet))) ?? lembar.find((l) => !/^(petunjuk|daftar)/i.test(l.sheet)) ?? lembar[0];
   return (pilih?.data ?? []).map((r) => r.map((v) => (v === null || v === undefined ? '' : v instanceof Date ? v.toISOString().slice(0, 10) : String(v))));
 }
