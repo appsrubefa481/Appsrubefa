@@ -8,6 +8,7 @@ import { PortalLayout } from '@/components/layout/PortalLayout';
 import { ComingSoon, ErrorState, FullPageLoader } from '@/components/shared/States';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
+import { StudentRegistrationPage } from '@/pages/auth/StudentRegistrationPage';
 import { ChangePasswordPage } from '@/pages/auth/ChangePasswordPage';
 import { AccountPage, NotFoundPage } from '@/pages/common/HomePages';
 // Dashboard dimuat terpisah (berisi pustaka grafik) agar halaman login tetap ringan.
@@ -24,6 +25,7 @@ const SchedulesPage = lazy(() => import('@/pages/admin/SchedulesPage').then((m) 
 const GradesPage = lazy(() => import('@/pages/admin/GradesPage').then((m) => ({ default: m.GradesPage })));
 const SessionsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.SessionsPage })));
 const TeacherAttendancePage = lazy(() => import('@/pages/admin/TeacherAttendancePage').then((m) => ({ default: m.TeacherAttendancePage })));
+const StudentRegistrationsPage = lazy(() => import('@/pages/admin/StudentRegistrationsPage').then((m) => ({ default: m.StudentRegistrationsPage })));
 const AttendancePage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.AttendancePage })));
 const ChangeRequestsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.ChangeRequestsPage })));
 const RightsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.RightsPage })));
@@ -130,6 +132,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/komunikasi/pengumuman': AnnouncementsPage,
   '/portal/pengumuman': PortalAnnouncementsPage,
   '/absensi/siswa': AttendancePage,
+  '/data/pendaftaran-siswa': StudentRegistrationsPage,
   '/absensi/guru': TeacherAttendancePage,
   '/absensi/pengajuan': ChangeRequestsPage,
   '/absensi/hak-pengganti': RightsPage,
@@ -254,6 +257,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/daftar" element={<RegisterPage />} />
+          <Route path="/daftar-siswa" element={<StudentRegistrationPage />} />
           <Route
             path="/*"
             element={

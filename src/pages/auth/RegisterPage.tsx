@@ -61,6 +61,7 @@ export function RegisterPage() {
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-extrabold">Daftar akun RUBEFA</h1>
         <p className="text-sm text-ink-muted">Akun aktif setelah disetujui admin RUBEFA.</p>
+        <p className="rounded-input bg-lavender px-3 py-2 text-[13px]">Mendaftarkan anak sebagai siswa baru? Gunakan <Link to="/daftar-siswa" className="font-bold text-primary">formulir pendaftaran siswa</Link> — akun siswa dan orang tua dibuat sekaligus.</p>
       </div>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5">
         <Field label="Nama lengkap">{(id) => <Input id={id} autoComplete="name" value={form.nama_lengkap} onChange={set('nama_lengkap')} />}</Field>

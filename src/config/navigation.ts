@@ -38,6 +38,7 @@ export const STAFF_NAV: NavGroup[] = [
     { key: 'dashboard', label: 'Dashboard', path: '/', icon: 'home', roles: ALL },
   ] },
   { key: 'master', label: 'Data Master', icon: 'users', items: [
+    { key: 'pendaftaran-siswa', label: 'Pendaftaran Siswa', path: '/data/pendaftaran-siswa', icon: 'pencil', roles: ['SUPERADMIN', 'ADMIN'] },
     { key: 'siswa', label: 'Data Siswa', path: '/data/siswa', icon: 'graduation', menu: 'SISWA' },
     { key: 'orang-tua', label: 'Data Orang Tua', path: '/data/orang-tua', icon: 'users', menu: 'ORANG_TUA' },
     { key: 'pengajar', label: 'Data Pengajar', path: '/data/pengajar', icon: 'user', menu: 'PENGAJAR' },
