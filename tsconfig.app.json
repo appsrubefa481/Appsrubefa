@@ -51,6 +51,7 @@
     "tests/tqformat.test.ts",
     "tests/lembaga.test.ts",
     "tests/masterexcel.test.ts",
-    "tests/tqkomp.test.ts"
+    "tests/tqkomp.test.ts",
+    "tests/tkaform.test.ts"
   ]
 }

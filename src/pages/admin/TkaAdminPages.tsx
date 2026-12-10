@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, BadgeCheck, CheckCircle2, Eye, Lock, RotateCcw, ShieldCheck, Upload, Undo2 } from 'lucide-react';
+import { Archive, BadgeCheck, CheckCircle2, Eye, Lock, Pencil, Plus, RotateCcw, ShieldCheck, Upload, Undo2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, ErrorBox, dialogClass, useNativeDialog } from '@/components/shared/Dialogs';
@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/Sta
 import { call, errorMessage } from '@/services/apiClient';
 import { formatTanggal } from '@/utils/format';
 import { Judul, Notice, label } from './AssessmentPages';
+import { PaketTkaForm, TulisSoalTka } from './TkaFormulir';
 
 /**
  * TKA – pengelolaan (TkaBankSoal.gs, TkaPaket.gs, TkaUjian.gs).
@@ -16,7 +17,7 @@ import { Judul, Notice, label } from './AssessmentPages';
  *  validate { id } (DRAFT/DIVALIDASI) · review|approve|publish|reject|archive { id, catatan? } (approve/publish/reject: SUPERADMIN/ADMIN)
  *  tka.packages.list|get { id } · publish|close|archive { id } (publish: ADMIN)
  *  tka.sessions.list { paket_id?, status_sesi?, page } · get { id } · reopen { id, alasan ≥5 } (SUPERADMIN/ADMIN)
- * Catatan: backend belum punya rute daftar referensi TKA (jenjang/mapel/kisi-kisi/bentuk), jadi pembuatan soal & paket TKA belum disediakan di UI.
+ * Penulisan & pengubahan soal serta paket ada di TkaFormulir.tsx (memakai tka.ref.list, Batch 20c).
  */
 type Ringkas = { soal_id: string; kode_soal: string; jenjang_id: string; mapel_id: string; bentuk_soal_id: string; level_id: string; tingkat_kesulitan: string; status_soal: string; pembuat: string; versi_soal: unknown; sumber_soal: string; pertanyaan_ringkas: string; tanggal_input: string };
 type Detail = { soal: Record<string, unknown> & { hasil_validasi?: { errors?: string[]; warnings?: string[] } }; opsi: { opsi_id: string; kode_opsi: string; teks_opsi: string; kategori_opsi?: string; status_benar: boolean; pembahasan_opsi?: string }[]; riwayat: { aksi?: string; status_dari?: string; status_ke?: string; catatan?: string; tanggal?: string; waktu?: string }[] };
@@ -50,6 +51,7 @@ export function TkaBankPage() {
   const [lihat, setLihat] = useState('');
   const [aksi, setAksi] = useState<{ s: Ringkas; a: AksiSoal } | null>(null);
   const [notice, setNotice] = useState('');
+  const [tulis, setTulis] = useState<{ id?: string } | null>(null);
   const total = q.data?.total ?? 0;
   const kolom: Column<Ringkas>[] = [
     { key: 'soal', header: 'Soal', cell: (s) => <div className="max-w-[440px]"><div className="line-clamp-2 text-[14px] font-semibold">{s.pertanyaan_ringkas}</div><div className="text-xs text-ink-muted">{s.kode_soal} · {s.mapel_id} · {s.jenjang_id} · {s.bentuk_soal_id || '-'}</div></div> },
@@ -58,18 +60,19 @@ export function TkaBankPage() {
   ];
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="TKA – Bank Soal" sub={q.data ? `${total} soal` : 'Memuat data...'} />
+      <Judul title="TKA – Bank Soal" sub={q.data ? `${total} soal` : 'Memuat data...'} action={<Button onClick={() => setTulis({})}><Plus className="h-4 w-4" aria-hidden="true" /> Tulis soal</Button>} />
       <Notice text={notice} onClose={() => setNotice('')} />
       <div className="flex flex-wrap gap-2.5">
         <SearchBar value={cari} onChange={(v) => { setCari(v); setPage(1); }} placeholder="Cari pertanyaan atau kode..." label="Cari soal TKA" />
         <FilterSelect label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: '', label: 'Semua' }, ...['DRAFT', 'DIVALIDASI', 'DITINJAU', 'DISETUJUI', 'DITERBITKAN', 'DITOLAK', 'ARSIP'].map((s) => ({ value: s, label: label(s) }))]} />
       </div>
-      {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !(q.data?.items ?? []).length ? <EmptyState title="Belum ada soal" description="Soal TKA masuk lewat impor atau Generator Soal AI." /> : (
+      {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !(q.data?.items ?? []).length ? <EmptyState title="Belum ada soal" description="Klik Tulis soal, atau gunakan Generator Soal AI." /> : (
         <>
           <DataTable rows={q.data!.items} columns={kolom} rowKey={(s) => s.soal_id}
             actions={(s) => (
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setLihat(s.soal_id)} aria-label={`Lihat ${s.kode_soal}`}><Eye className="h-4 w-4" aria-hidden="true" /></Button>
+                {['DRAFT', 'DIVALIDASI', 'DITOLAK'].includes(s.status_soal) && <Button variant="secondary" size="sm" onClick={() => setTulis({ id: s.soal_id })} aria-label={`Ubah ${s.kode_soal}`}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>}
                 {aksiTka(s.status_soal, admin).map((a) => <Button key={a} size="sm" variant={a === 'reject' || a === 'archive' ? 'secondary' : 'primary'} onClick={() => setAksi({ s, a })} aria-label={`${LABEL[a]} ${s.kode_soal}`}>{ikon(a)} {LABEL[a]}</Button>)}
               </div>
             )}
@@ -77,8 +80,9 @@ export function TkaBankPage() {
           <Pagination page={page} pageCount={Math.max(1, Math.ceil(total / 20))} total={total} onPage={setPage} />
         </>
       )}
-      <p className="text-xs text-ink-muted">Alur: Draf → Validasi otomatis → Ajukan tinjauan → Disetujui admin → Terbit. Penulisan soal TKA baru belum tersedia di dashboard karena backend belum menyediakan daftar referensi TKA (jenjang, mapel, kisi-kisi, bentuk).</p>
+      <p className="text-xs text-ink-muted">Alur: Draf → Validasi otomatis → Ajukan tinjauan → Disetujui admin → Terbit. Soal hanya bisa diubah saat berstatus Draf, Divalidasi, atau Ditolak.</p>
       <LihatSoalTka id={lihat} onClose={() => setLihat('')} />
+      <TulisSoalTka open={!!tulis} editId={tulis?.id} onClose={() => setTulis(null)} onSaved={async (m) => { setTulis(null); setNotice(m); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.list'] }); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.get'] }); }} />
       <ConfirmationDialog open={!!aksi} title={aksi ? `${LABEL[aksi.a]}?` : ''} confirmLabel={aksi ? LABEL[aksi.a] : ''} tone={aksi?.a === 'reject' || aksi?.a === 'archive' ? 'danger' : undefined}
         reasonLabel={aksi?.a === 'reject' ? 'Catatan penolakan' : aksi?.a === 'review' || aksi?.a === 'approve' ? 'Catatan (opsional)' : undefined} reasonRequired={aksi?.a === 'reject'}
         message={<>{aksi?.s.kode_soal}: {aksi?.s.pertanyaan_ringkas.slice(0, 140)}</>} onClose={() => setAksi(null)}
@@ -142,6 +146,7 @@ export function TkaPackagePage() {
   const [lihat, setLihat] = useState('');
   const [aksi, setAksi] = useState<{ p: PaketTka; a: 'publish' | 'close' | 'archive' } | null>(null);
   const [notice, setNotice] = useState('');
+  const [form, setForm] = useState<{ id?: string } | null>(null);
   const kolom: Column<PaketTka>[] = [
     { key: 'nama', header: 'Paket', cell: (p) => <div><div className="font-semibold">{p.nama_paket}</div><div className="text-xs text-ink-muted">{p.kode_paket} · {label(p.jenis_paket)} · {p.mapel_id} · {p.jenjang_id}</div></div> },
     { key: 'isi', header: 'Isi', cell: (p) => <span className="text-[13px]">{p.jumlah_soal} soal · {p.durasi_menit} menit · akses {label(p.jenis_akses).toLowerCase()}</span> },
@@ -150,14 +155,15 @@ export function TkaPackagePage() {
   ];
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="TKA – Paket" sub={q.data ? `${q.data.total} paket` : 'Memuat data...'} />
+      <Judul title="TKA – Paket" sub={q.data ? `${q.data.total} paket` : 'Memuat data...'} action={<Button onClick={() => setForm({})}><Plus className="h-4 w-4" aria-hidden="true" /> Buat paket</Button>} />
       <Notice text={notice} onClose={() => setNotice('')} />
       <FilterSelect label="Status" value={status} onChange={setStatus} options={[{ value: '', label: 'Semua' }, ...['DRAFT', 'DITERBITKAN', 'DITUTUP', 'ARSIP'].map((s) => ({ value: s, label: label(s) }))]} />
-      {q.isLoading ? <LoadingSkeleton rows={4} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !(q.data?.items ?? []).length ? <EmptyState title="Belum ada paket TKA" description="Paket TKA dibuat lewat impor atau backend." /> : (
+      {q.isLoading ? <LoadingSkeleton rows={4} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !(q.data?.items ?? []).length ? <EmptyState title="Belum ada paket TKA" description="Klik Buat paket lalu pilih soal yang sudah terbit." /> : (
         <DataTable rows={q.data!.items} columns={kolom} rowKey={(p) => p.paket_id}
           actions={(p) => (
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="secondary" size="sm" onClick={() => setLihat(p.paket_id)} aria-label={`Lihat ${p.nama_paket}`}><Eye className="h-4 w-4" aria-hidden="true" /></Button>
+              {p.status_paket === 'DRAFT' && <Button variant="secondary" size="sm" onClick={() => setForm({ id: p.paket_id })} aria-label={`Ubah ${p.nama_paket}`}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>}
               {admin && p.status_paket === 'DRAFT' && <Button size="sm" onClick={() => setAksi({ p, a: 'publish' })} aria-label={`Terbitkan ${p.nama_paket}`}><Upload className="h-4 w-4" aria-hidden="true" /> Terbitkan</Button>}
               {p.status_paket === 'DITERBITKAN' && <Button variant="secondary" size="sm" onClick={() => setAksi({ p, a: 'close' })} aria-label={`Tutup ${p.nama_paket}`}><Lock className="h-4 w-4" aria-hidden="true" /> Tutup</Button>}
               {(p.status_paket === 'DRAFT' || p.status_paket === 'DITUTUP') && <Button variant="secondary" size="sm" onClick={() => setAksi({ p, a: 'archive' })} aria-label={`Arsipkan ${p.nama_paket}`}><Archive className="h-4 w-4" aria-hidden="true" /></Button>}
@@ -166,6 +172,7 @@ export function TkaPackagePage() {
           card={(p) => <div className="flex flex-col gap-1"><div className="flex items-start justify-between gap-2"><div className="font-bold">{p.nama_paket}</div><StatusBadge tone={ST[p.status_paket] ?? 'neutral'}>{label(p.status_paket)}</StatusBadge></div><div className="text-xs text-ink-muted">{p.kode_paket} · {p.jumlah_soal} soal · {p.durasi_menit} menit</div></div>} />
       )}
       <DetailPaketTka id={lihat} onClose={() => setLihat('')} />
+      <PaketTkaForm open={!!form} editId={form?.id} onClose={() => setForm(null)} onSaved={async (m) => { setForm(null); setNotice(m); await qc.invalidateQueries({ queryKey: [uid, 'tka.packages.list'] }); await qc.invalidateQueries({ queryKey: [uid, 'tka.packages.get'] }); }} />
       <ConfirmationDialog open={!!aksi} title={aksi ? `${LABEL_PK[aksi.a]}?` : ''} confirmLabel={aksi ? LABEL_PK[aksi.a]! : ''} tone={aksi?.a === 'archive' ? 'danger' : undefined} onClose={() => setAksi(null)}
         message={<><b>{aksi?.p.nama_paket}</b>{aksi?.a === 'publish' ? ': siswa yang berhak bisa mulai mengerjakan sesuai jadwal.' : aksi?.a === 'close' ? ': siswa tidak bisa memulai ujian baru.' : ': paket disimpan sebagai arsip.'}</>}
         onConfirm={async () => { if (!aksi) return; try { await call(`tka.packages.${aksi.a}`, { id: aksi.p.paket_id }); } catch (e) { throw new Error(errorMessage(e)); } const a = aksi.a; setAksi(null); setNotice(`${LABEL_PK[a]} berhasil.`); await qc.invalidateQueries({ queryKey: [uid, 'tka.packages.list'] }); }} />
