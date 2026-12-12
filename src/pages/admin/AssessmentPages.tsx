@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, BadgeCheck, CheckCircle2, Copy, Download, Eye, FileUp, ImageIcon, Pencil, Plus, Send, Trash2, Undo2, Upload } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +10,7 @@ import { errorMessage } from '@/services/apiClient';
 import { JENJANG, KESULITAN, STATUS_SOAL, aksiSoal, asm, validasiSoal, type FormOpsi, type SoalRingkas } from '@/services/assessmentService';
 import { formatTanggal } from '@/utils/format';
 import { halaman } from '@/utils/list';
+import { BulkActions, toggleSatu, toggleSemua } from '@/components/shared/BulkActions';
 import { Link } from 'react-router-dom';
 import { GambarSoal } from '@/components/shared/GambarSoal';
 import { cekPilihanGambar, muatanGambar, PemilihGambar, type PilihanGambar } from '@/components/shared/PemilihGambar';
@@ -92,6 +93,10 @@ export function QuestionBankPage() {
   const [page, setPage] = useState(1);
   const f = { status_soal: status, jenjang, mapel_id: mp, milik_saya: milik, termasuk_arsip: status === 'ARCHIVED' };
   const q = useQuery({ queryKey: [uid, 'asm.questions.list', f], queryFn: () => asm.soal.list(f) });
+  // Batch 26b: pilihan soal untuk aksi massal; dikosongkan saat filter berubah.
+  const [pilih, setPilih] = useState<Set<string>>(new Set());
+  const kunciFilter = JSON.stringify([f, cari]);
+  useEffect(() => { setPilih(new Set()); }, [kunciFilter]);
   const [form, setForm] = useState<FormSoal>(SOAL_KOSONG);
   const [edit, setEdit] = useState<{ soal_id: string; status: string; gambar: string } | null>(null);
   const [buka, setBuka] = useState(false);
@@ -178,7 +183,9 @@ export function QuestionBankPage() {
       </div>
       {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState title="Belum ada soal" description="Tulis soal pertama lewat tombol Tulis soal." /> : (
         <>
+          <BulkActions kategori="asm" admin={admin} terpilih={[...pilih]} filter={{ ...f, q: cari }} onBatal={() => setPilih(new Set())} onSelesai={(m) => segarkan(m)} />
           <DataTable rows={hal.items} columns={kolom} rowKey={(s) => s.soal_id} actions={tindakan}
+            select={{ selected: pilih, onToggle: (id) => setPilih((x) => toggleSatu(id, x)), onToggleAll: (ids) => setPilih((x) => toggleSemua(ids, x)), label: (s) => `soal ${s.pertanyaan.slice(0, 60)}` }}
             card={(s) => (
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-start justify-between gap-2"><div className="line-clamp-3 font-semibold">{s.pertanyaan}</div><StatusBadge tone={ST_SOAL[s.status_soal] ?? 'neutral'}>{label(s.status_soal)}</StatusBadge></div>

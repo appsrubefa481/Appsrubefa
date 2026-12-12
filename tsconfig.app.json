@@ -56,6 +56,7 @@
     "tests/absguru.test.ts",
     "tests/profil.test.ts",
     "tests/psb.test.ts",
-    "tests/navasm.test.ts"
+    "tests/navasm.test.ts",
+    "tests/massal.test.ts"
   ]
 }
