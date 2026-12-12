@@ -60,7 +60,7 @@ export function TkaBankPage() {
   ];
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="TKA – Bank Soal" sub={q.data ? `${total} soal` : 'Memuat data...'} action={<Button onClick={() => setTulis({})}><Plus className="h-4 w-4" aria-hidden="true" /> Tulis soal</Button>} />
+      <Judul title="Bank Soal TKA" sub={q.data ? `${total} soal` : 'Memuat data...'} action={<Button onClick={() => setTulis({})}><Plus className="h-4 w-4" aria-hidden="true" /> Tulis soal</Button>} />
       <Notice text={notice} onClose={() => setNotice('')} />
       <div className="flex flex-wrap gap-2.5">
         <SearchBar value={cari} onChange={(v) => { setCari(v); setPage(1); }} placeholder="Cari pertanyaan atau kode..." label="Cari soal TKA" />
@@ -155,7 +155,7 @@ export function TkaPackagePage() {
   ];
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="TKA – Paket" sub={q.data ? `${q.data.total} paket` : 'Memuat data...'} action={<Button onClick={() => setForm({})}><Plus className="h-4 w-4" aria-hidden="true" /> Buat paket</Button>} />
+      <Judul title="Paket Simulasi TKA" sub={q.data ? `${q.data.total} paket` : 'Memuat data...'} action={<Button onClick={() => setForm({})}><Plus className="h-4 w-4" aria-hidden="true" /> Buat paket</Button>} />
       <Notice text={notice} onClose={() => setNotice('')} />
       <FilterSelect label="Status" value={status} onChange={setStatus} options={[{ value: '', label: 'Semua' }, ...['DRAFT', 'DITERBITKAN', 'DITUTUP', 'ARSIP'].map((s) => ({ value: s, label: label(s) }))]} />
       {q.isLoading ? <LoadingSkeleton rows={4} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !(q.data?.items ?? []).length ? <EmptyState title="Belum ada paket TKA" description="Klik Buat paket lalu pilih soal yang sudah terbit." /> : (
@@ -207,12 +207,18 @@ function DetailPaketTka({ id, onClose }: { id: string; onClose: () => void }) {
 
 /* ================= Ujian & Hasil TKA ================= */
 type SesiTka = { sesi_id: string; paket_id: string; kode_paket: string; nama_paket: string; siswa_id: string; status_sesi: string; ulang_ke: number; waktu_mulai: string; waktu_selesai: string; cara_selesai: string; skor: number | null; jumlah_benar: number | null; jumlah_salah: number | null; jumlah_kosong: number | null };
-export function TkaMonitorPage() {
+/**
+ * Sesi & hasil TKA. mode 'sesi' = semua sesi peserta (Penjadwalan & Sesi Ujian),
+ * mode 'hasil' = hanya sesi SELESAI (Hasil & Analisis TKA). Datanya sama: tka.sessions.list.
+ */
+export function TkaMonitorPage({ mode = 'sesi' }: { mode?: 'sesi' | 'hasil' }) {
   const { user, can } = useAuth();
   const uid = user?.user_id ?? 'anon';
   const admin = user?.role === 'SUPERADMIN' || user?.role === 'ADMIN';
   const qc = useQueryClient();
-  const [status, setStatus] = useState('');
+  const hasilSaja = mode === 'hasil';
+  const [statusPilih, setStatus] = useState('');
+  const status = hasilSaja ? 'SELESAI' : statusPilih;
   const [paket, setPaket] = useState('');
   const [page, setPage] = useState(1);
   const f = { status_sesi: status, paket_id: paket, page, limit: 50 };
@@ -233,13 +239,14 @@ export function TkaMonitorPage() {
   ];
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="TKA – Ujian & Hasil" sub={q.data ? `${q.data.total} sesi${rata !== null ? ` · rata-rata skor halaman ini ${rata}` : ''}` : 'Memuat data...'} />
+      <Judul title={hasilSaja ? 'Hasil & Analisis TKA' : 'Sesi peserta'} sub={q.data ? `${q.data.total} sesi${hasilSaja ? ' selesai' : ''}${rata !== null ? ` · rata-rata skor halaman ini ${rata}` : ''}` : 'Memuat data...'} />
+      {hasilSaja && <p className="text-[13px] text-ink-muted">Analisis butir soal, pembahasan, dan ekspor laporan TKA menyusul pada tahap berikutnya.</p>}
       <Notice text={notice} onClose={() => setNotice('')} />
       <div className="flex flex-wrap gap-2.5">
         <FilterSelect label="Paket" value={paket} onChange={(v) => { setPaket(v); setPage(1); }} options={[{ value: '', label: 'Semua' }, ...(pk.data?.items ?? []).map((p) => ({ value: p.paket_id, label: p.nama_paket }))]} />
-        <FilterSelect label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: '', label: 'Semua' }, { value: 'MULAI', label: 'Sedang mengerjakan' }, { value: 'SELESAI', label: 'Selesai' }, { value: 'DIBATALKAN', label: 'Dibatalkan' }]} />
+        {!hasilSaja && <FilterSelect label="Status" value={statusPilih} onChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: '', label: 'Semua' }, { value: 'MULAI', label: 'Sedang mengerjakan' }, { value: 'SELESAI', label: 'Selesai' }, { value: 'DIBATALKAN', label: 'Dibatalkan' }]} />}
       </div>
-      {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !items.length ? <EmptyState title="Belum ada sesi ujian" description="Sesi muncul setelah siswa mulai mengerjakan paket TKA." /> : (
+      {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !items.length ? <EmptyState title={hasilSaja ? 'Belum ada hasil' : 'Belum ada sesi ujian'} description={hasilSaja ? 'Hasil muncul setelah siswa menyelesaikan paket TKA.' : 'Sesi muncul setelah siswa mulai mengerjakan paket TKA.'} /> : (
         <>
           <DataTable rows={items} columns={kolom} rowKey={(s) => s.sesi_id}
             actions={(s) => admin && (s.status_sesi === 'SELESAI' || s.status_sesi === 'MULAI') ? <Button variant="secondary" size="sm" onClick={() => setUlang(s)} aria-label={`Buka pengulangan ${nama(s.siswa_id)}`}><RotateCcw className="h-4 w-4" aria-hidden="true" /> Izinkan ulang</Button> : null}
@@ -250,6 +257,60 @@ export function TkaMonitorPage() {
       <ConfirmationDialog open={!!ulang} title="Izinkan siswa mengulang?" tone="danger" confirmLabel="Izinkan ulang" reasonLabel="Alasan (minimal 5 karakter)" reasonRequired onClose={() => setUlang(null)}
         message={<>Sesi <b>{ulang ? nama(ulang.siswa_id) : ''}</b> pada {ulang?.nama_paket} akan <b>dibatalkan</b> agar siswa dapat memulai ulang. Skor sesi ini tidak dihitung lagi.</>}
         onConfirm={async (alasan) => { if (!ulang) return; if (alasan.trim().length < 5) throw new Error('Alasan minimal 5 karakter.'); try { await call('tka.sessions.reopen', { id: ulang.sesi_id, alasan: alasan.trim() }); } catch (e) { throw new Error(errorMessage(e)); } setUlang(null); setNotice('Sesi dibatalkan; siswa dapat memulai ulang.'); await qc.invalidateQueries({ queryKey: [uid, 'tka.sessions.list'] }); }} />
+    </div>
+  );
+}
+
+/* ================= Jadwal ujian TKA (Batch 26a) ================= */
+const JAM = 3600000, HARI = 24 * JAM;
+/** Batas akhir jendela: tanggal tanpa jam (tengah malam WIB) berarti sampai akhir hari, sama dengan TkaUjian.gs. */
+export function akhirJendelaTka(v: string): number | null {
+  if (!v) return null;
+  const s = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00+07:00` : v;
+  const ms = Date.parse(s);
+  if (Number.isNaN(ms)) return null;
+  return (ms + 7 * JAM) % HARI === 0 ? ms + HARI - 1 : ms;
+}
+export type StatusJadwal = 'DRAFT' | 'TERJADWAL' | 'AKTIF' | 'LEWAT' | 'DITUTUP' | 'ARSIP';
+/** Status tampilan jadwal paket TKA. Hanya perkiraan dari jam perangkat; backend memakai waktu server. */
+export function statusJadwalTka(p: { status_paket: string; tanggal_mulai?: string; tanggal_selesai?: string }, nowMs: number): StatusJadwal {
+  const st = String(p.status_paket || '').toUpperCase();
+  if (st === 'ARSIP') return 'ARSIP';
+  if (st === 'DITUTUP') return 'DITUTUP';
+  if (st !== 'DITERBITKAN') return 'DRAFT';
+  const mulai = p.tanggal_mulai ? Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(p.tanggal_mulai) ? `${p.tanggal_mulai}T00:00:00+07:00` : p.tanggal_mulai) : NaN;
+  if (!Number.isNaN(mulai) && nowMs < mulai) return 'TERJADWAL';
+  const akhir = akhirJendelaTka(p.tanggal_selesai ?? '');
+  if (akhir !== null && nowMs > akhir) return 'LEWAT';
+  return 'AKTIF';
+}
+const LABEL_JADWAL: Record<StatusJadwal, string> = { DRAFT: 'Draft', TERJADWAL: 'Terjadwal', AKTIF: 'Berlangsung', LEWAT: 'Lewat jadwal', DITUTUP: 'Ditutup', ARSIP: 'Diarsipkan' };
+const TONE_JADWAL: Record<StatusJadwal, 'neutral' | 'info' | 'success' | 'warning' | 'danger'> = { DRAFT: 'neutral', TERJADWAL: 'info', AKTIF: 'success', LEWAT: 'warning', DITUTUP: 'neutral', ARSIP: 'neutral' };
+const waktuWib = (v: string) => { const ms = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00+07:00` : v); return Number.isNaN(ms) ? '-' : new Date(ms).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+
+export function TkaJadwalPanel() {
+  const { user } = useAuth();
+  const uid = user?.user_id ?? 'anon';
+  const q = useQuery({ queryKey: [uid, 'tka.packages.list', 'jadwal'], queryFn: () => call<{ items: PaketTka[]; total: number }>('tka.packages.list', { limit: 50 }) });
+  const now = Date.now();
+  const items = (q.data?.items ?? []).filter((p) => p.status_paket !== 'ARSIP')
+    .map((p) => ({ ...p, jd: statusJadwalTka(p, now) }))
+    .sort((a, b) => (Date.parse(a.tanggal_mulai || '') || 0) - (Date.parse(b.tanggal_mulai || '') || 0));
+  const kolom: Column<(typeof items)[number]>[] = [
+    { key: 'nama', header: 'Paket', cell: (p) => <div><div className="font-semibold">{p.nama_paket}</div><div className="text-xs text-ink-muted">{p.kode_paket} · {p.jumlah_soal} soal · {p.durasi_menit} menit</div></div> },
+    { key: 'mulai', header: 'Mulai', cell: (p) => <span className="text-[13px]">{p.tanggal_mulai ? waktuWib(p.tanggal_mulai) : 'Tanpa batas'}</span> },
+    { key: 'akhir', header: 'Berakhir', cell: (p) => <span className="text-[13px]">{p.tanggal_selesai ? waktuWib(p.tanggal_selesai) : 'Tanpa batas'}</span> },
+    { key: 'akses', header: 'Peserta', cell: (p) => <span className="text-[13px]">{p.jenis_akses === 'TERBATAS' ? 'Kelas/siswa tertentu' : 'Semua siswa'}</span> },
+    { key: 'st', header: 'Status', cell: (p) => <StatusBadge tone={TONE_JADWAL[p.jd]}>{LABEL_JADWAL[p.jd]}</StatusBadge> },
+  ];
+  return (
+    <div className="flex flex-col gap-4">
+      <Judul title="Jadwal ujian" sub="Jadwal diatur di Paket Simulasi TKA (tombol Ubah). Siswa hanya bisa mulai pada paket berstatus Diterbitkan dalam rentang jadwal." />
+      {q.isLoading ? <LoadingSkeleton rows={4} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !items.length ? <EmptyState title="Belum ada paket TKA" description="Buat paket di menu Paket Simulasi TKA." /> : (
+        <DataTable rows={items} columns={kolom} rowKey={(p) => p.paket_id}
+          card={(p) => <div className="flex flex-col gap-1"><div className="flex items-start justify-between gap-2"><div className="font-bold">{p.nama_paket}</div><StatusBadge tone={TONE_JADWAL[p.jd]}>{LABEL_JADWAL[p.jd]}</StatusBadge></div><div className="text-xs text-ink-muted">{p.tanggal_mulai ? waktuWib(p.tanggal_mulai) : 'Tanpa batas'} – {p.tanggal_selesai ? waktuWib(p.tanggal_selesai) : 'Tanpa batas'}</div></div>} />
+      )}
+      <p className="text-xs text-ink-muted">Status di tabel ini mengikuti jam perangkat Anda. Saat siswa mulai ujian, server memakai waktu server sebagai acuan.</p>
     </div>
   );
 }

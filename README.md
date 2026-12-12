@@ -113,4 +113,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 6b | Profil Saya untuk semua akun (edit data diri), pendidikan terakhir guru, kolom pendidikan di Data Pengajar | selesai (PR #35) |
 | 6c | Absensi guru mandiri: diisi guru sendiri per jadwal mengajar (absen masuk, izin/sakit), hanya terlihat oleh guru itu | selesai (PR #36) |
 | 7a | Formulir Pendaftaran Siswa Baru (publik, program boleh lebih dari 1) + menu admin Pendaftaran Siswa: setujui membuat siswa, orang tua, kelas, akun | selesai (PR #37) |
+| 8a | Refactor Assessment: navigasi Assessment Reguler (6) + Modul TKA (3), Bank Soal 3 tab, Paket & Penugasan satu menu | menunggu PR |
 | 4 | Halaman modul lainnya | belum |

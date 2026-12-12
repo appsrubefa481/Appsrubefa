@@ -20,6 +20,8 @@ export interface NavItem {
   path: string;
   icon: IconName;
   menu?: string;
+  /** Tampil bila SALAH SATU kode menu ini boleh dilihat (halaman bertab yang menggabungkan beberapa menu). */
+  menus?: string[];
   roles?: Role[];
 }
 
@@ -73,19 +75,18 @@ export const STAFF_NAV: NavGroup[] = [
     { key: 'jurnal', label: 'Jurnal Umum', path: '/keuangan/jurnal', icon: 'book', menu: 'JURNAL' },
     { key: 'akun', label: 'Daftar Akun', path: '/keuangan/akun', icon: 'layers', menu: 'DAFTAR_AKUN' },
   ] },
-  { key: 'assessment', label: 'Assessment & TKA', icon: 'book', items: [
-    { key: 'asm-dashboard', label: 'Ringkasan Assessment', path: '/assessment', icon: 'chart', menu: 'ASM_DASHBOARD' },
-    { key: 'asm-bank', label: 'Bank Soal', path: '/assessment/bank-soal', icon: 'book', menu: 'ASM_BANK_SOAL' },
-    { key: 'asm-paket', label: 'Paket Soal', path: '/assessment/paket', icon: 'layers', menu: 'ASM_PAKET' },
-    { key: 'asm-penugasan', label: 'Penugasan', path: '/assessment/penugasan', icon: 'clipboard', menu: 'ASM_PENUGASAN' },
-    { key: 'asm-hasil', label: 'Hasil & Analisis', path: '/assessment/hasil', icon: 'trend', menu: 'ASM_HASIL' },
-    { key: 'asm-referensi', label: 'Mapel & Referensi', path: '/assessment/referensi', icon: 'file', menu: 'ASM_REFERENSI' },
+  { key: 'assessment', label: 'Assessment Reguler', icon: 'book', items: [
+    { key: 'asm-dashboard', label: 'Ringkasan', path: '/assessment', icon: 'chart', menu: 'ASM_DASHBOARD' },
+    { key: 'asm-bank', label: 'Bank Soal', path: '/assessment/bank-soal', icon: 'book', menus: ['ASM_BANK_SOAL', 'TKA_BANK_SOAL'] },
+    { key: 'asm-paket', label: 'Paket & Penugasan', path: '/assessment/paket', icon: 'layers', menus: ['ASM_PAKET', 'ASM_PENUGASAN'] },
+    { key: 'asm-hasil', label: 'Hasil & Analisis', path: '/assessment/hasil', icon: 'trend', menus: ['ASM_HASIL', 'ASM_LAPORAN'] },
     { key: 'asm-generator', label: 'Generator Soal AI', path: '/assessment/generator', icon: 'bot', menu: 'ASM_GENERATOR_AI' },
-    { key: 'asm-laporan', label: 'Laporan & Ekspor', path: '/assessment/laporan', icon: 'file', menu: 'ASM_LAPORAN' },
-    { key: 'asm-pengaturan', label: 'Pengaturan Assessment', path: '/assessment/pengaturan', icon: 'settings', menu: 'ASM_PENGATURAN' },
-    { key: 'tka-bank', label: 'TKA – Bank Soal', path: '/tka/bank-soal', icon: 'book', menu: 'TKA_BANK_SOAL' },
-    { key: 'tka-paket', label: 'TKA – Paket', path: '/tka/paket', icon: 'layers', menu: 'TKA_PAKET' },
-    { key: 'tka-ujian', label: 'TKA – Ujian & Hasil', path: '/tka/ujian', icon: 'trend', menu: 'TKA_UJIAN' },
+    { key: 'asm-referensi', label: 'Referensi & Pengaturan', path: '/assessment/referensi', icon: 'settings', menus: ['ASM_REFERENSI', 'ASM_PENGATURAN'] },
+  ] },
+  { key: 'tka', label: 'Modul TKA', icon: 'clipboard', items: [
+    { key: 'tka-paket', label: 'Paket Simulasi TKA', path: '/tka/paket', icon: 'layers', menu: 'TKA_PAKET' },
+    { key: 'tka-ujian', label: 'Penjadwalan & Sesi Ujian', path: '/tka/ujian', icon: 'calendar', menu: 'TKA_UJIAN' },
+    { key: 'tka-hasil', label: 'Hasil & Analisis TKA', path: '/tka/hasil', icon: 'trend', menu: 'TKA_UJIAN' },
   ] },
   { key: 'komunikasi', label: 'Komunikasi', icon: 'megaphone', items: [
     { key: 'pengumuman', label: 'Pengumuman', path: '/komunikasi/pengumuman', icon: 'megaphone', menu: 'PENGUMUMAN' },
@@ -133,10 +134,20 @@ export const isPortalRole = (role: Role | undefined) => !!role && PORTAL_ROLES.i
 
 export function canSee(item: NavItem, role: Role, menus: MenuPermission[]): boolean {
   if (item.roles?.includes(role)) return true;
-  if (!item.menu) return false;
-  const m = menus.find((x) => x.kode_menu === item.menu);
-  return !!m && m.lihat;
+  const kode = item.menus ?? (item.menu ? [item.menu] : []);
+  return kode.some((k) => menus.some((x) => x.kode_menu === k && x.lihat));
 }
+
+/**
+ * Rute lama yang kini menjadi tab di halaman gabungan (refactor Assessment, Batch 26a).
+ * Tautan atau markah lama tetap berfungsi dan diarahkan ke tab yang sesuai.
+ */
+export const RUTE_LAMA: Record<string, string> = {
+  '/assessment/penugasan': '/assessment/paket?tab=penugasan',
+  '/assessment/laporan': '/assessment/hasil?tab=laporan',
+  '/assessment/pengaturan': '/assessment/referensi?tab=pengaturan',
+  '/tka/bank-soal': '/assessment/bank-soal?tab=tka',
+};
 
 export function visibleStaffNav(role: Role, menus: MenuPermission[]): NavGroup[] {
   return STAFF_NAV.map((g) => ({ ...g, items: g.items.filter((i) => canSee(i, role, menus)) })).filter((g) => g.items.length > 0);

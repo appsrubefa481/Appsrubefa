@@ -160,7 +160,7 @@ export function QuestionBankPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="Bank Soal" sub={q.data ? `${q.data.total} soal` : 'Memuat data...'} action={(
+      <Judul title="Bank Soal Umum" sub={q.data ? `${q.data.total} soal` : 'Memuat data...'} action={(
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => void ekspor()} disabled={mengekspor}><Download className="h-4 w-4" aria-hidden="true" /> {mengekspor ? 'Menyiapkan…' : 'Ekspor Excel'}</Button>
           <Button variant="secondary" onClick={() => setImpor(true)}><FileUp className="h-4 w-4" aria-hidden="true" /> Impor Excel</Button>
