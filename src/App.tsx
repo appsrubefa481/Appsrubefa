@@ -2,7 +2,7 @@ import { EfekLembaga } from '@/components/shared/BrandLembaga';
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ALL_NAV_ITEMS, canSee, isPortalRole, type NavItem } from '@/config/navigation';
+import { ALL_NAV_ITEMS, RUTE_LAMA, canSee, isPortalRole, type NavItem } from '@/config/navigation';
 import { StaffLayout } from '@/components/layout/StaffLayout';
 import { PortalLayout } from '@/components/layout/PortalLayout';
 import { ComingSoon, ErrorState, FullPageLoader } from '@/components/shared/States';
@@ -70,16 +70,8 @@ const PortalTkaPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => 
 const PortalResultsPage = lazy(() => import('@/pages/parent/ExamPages').then((m) => ({ default: m.PortalResultsPage })));
 const PortalSurveyPage = lazy(() => import('@/pages/parent/SurveyPage').then((m) => ({ default: m.PortalSurveyPage })));
 const AssessmentDashboardPage = lazy(() => import('@/pages/admin/AssessmentPages').then((m) => ({ default: m.AssessmentDashboardPage })));
-const QuestionBankPage = lazy(() => import('@/pages/admin/AssessmentPages').then((m) => ({ default: m.QuestionBankPage })));
-const PackagesPage = lazy(() => import('@/pages/admin/AssessmentPages2').then((m) => ({ default: m.PackagesPage })));
-const AssignmentsPage = lazy(() => import('@/pages/admin/AssessmentPages2').then((m) => ({ default: m.AssignmentsPage })));
-const AsmResultsPage = lazy(() => import('@/pages/admin/AssessmentPages2').then((m) => ({ default: m.ResultsPage })));
-const TkaBankPage = lazy(() => import('@/pages/admin/TkaAdminPages').then((m) => ({ default: m.TkaBankPage })));
 const TkaPackagePage = lazy(() => import('@/pages/admin/TkaAdminPages').then((m) => ({ default: m.TkaPackagePage })));
-const TkaMonitorPage = lazy(() => import('@/pages/admin/TkaAdminPages').then((m) => ({ default: m.TkaMonitorPage })));
-const ReferencePage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.ReferencePage })));
-const AsmSettingsPage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.AsmSettingsPage })));
-const AsmReportPage = lazy(() => import('@/pages/admin/AssessmentPages3').then((m) => ({ default: m.AsmReportPage })));
+const hub = (n: 'BankSoalHub' | 'PaketPenugasanHub' | 'HasilHub' | 'ReferensiHub' | 'TkaUjianHub' | 'TkaHasilPage') => lazy(() => import('@/pages/admin/AssessmentHub').then((m) => ({ default: m[n] })));
 const GeneratorPage = lazy(() => import('@/pages/admin/GeneratorPage').then((m) => ({ default: m.GeneratorPage })));
 const ProgramPage = lazy(() => import('@/pages/admin/ProgramPage').then((m) => ({ default: m.ProgramPage })));
 const PaymentsPage = lazy(() => import('@/pages/parent/PaymentsPage').then((m) => ({ default: m.PaymentsPage })));
@@ -146,17 +138,14 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/keuangan/kwitansi': ReceiptsPage,
   '/keuangan/rekening': RekeningPage,
   '/assessment': AssessmentDashboardPage,
-  '/assessment/bank-soal': QuestionBankPage,
-  '/assessment/paket': PackagesPage,
-  '/assessment/penugasan': AssignmentsPage,
-  '/assessment/hasil': AsmResultsPage,
-  '/assessment/referensi': ReferencePage,
-  '/assessment/pengaturan': AsmSettingsPage,
-  '/assessment/laporan': AsmReportPage,
+  '/assessment/bank-soal': hub('BankSoalHub'),
+  '/assessment/paket': hub('PaketPenugasanHub'),
+  '/assessment/hasil': hub('HasilHub'),
+  '/assessment/referensi': hub('ReferensiHub'),
   '/assessment/generator': GeneratorPage,
-  '/tka/bank-soal': TkaBankPage,
   '/tka/paket': TkaPackagePage,
-  '/tka/ujian': TkaMonitorPage,
+  '/tka/ujian': hub('TkaUjianHub'),
+  '/tka/hasil': hub('TkaHasilPage'),
   '/intelligence/siswa': StudentIntelPage,
   '/intelligence/operasional': OpsIntelPage,
   '/intelligence/keuangan': FinanceIntelPage,
@@ -236,6 +225,7 @@ function ProtectedApp() {
         <Route index element={<RoleDashboard />} />
         <Route path="ganti-password" element={<ChangePasswordPage />} />
         <Route path="akun" element={<AccountPage />} />
+        {Object.entries(RUTE_LAMA).map(([dari, ke]) => <Route key={dari} path={dari.slice(1)} element={<Navigate to={ke} replace />} />)}
         {items.map((i) => (
           <Route
             key={i.path}
