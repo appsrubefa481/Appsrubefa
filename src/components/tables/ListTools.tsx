@@ -54,13 +54,22 @@ export interface Column<T> {
  * Daftar data: tabel di layar lebar, kartu di HP.
  * `card` menentukan tampilan kartu; bila tidak diberi, kolom ditampilkan berurutan.
  */
-export function DataTable<T>({ rows, columns, rowKey, card, actions }: { rows: T[]; columns: Column<T>[]; rowKey: (r: T) => string; card?: (r: T) => ReactNode; actions?: (r: T) => ReactNode }) {
+/** Pilihan baris (kotak centang). label: nama baris untuk pembaca layar. */
+export interface RowSelect<T> { selected: Set<string>; onToggle: (id: string) => void; onToggleAll: (ids: string[]) => void; label: (r: T) => string }
+
+export function DataTable<T>({ rows, columns, rowKey, card, actions, select }: { rows: T[]; columns: Column<T>[]; rowKey: (r: T) => string; card?: (r: T) => ReactNode; actions?: (r: T) => ReactNode; select?: RowSelect<T> }) {
+  const ids = rows.map(rowKey);
+  const semua = !!select && ids.length > 0 && ids.every((id) => select.selected.has(id));
+  const kotak = (r: T) => select && (
+    <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={select.selected.has(rowKey(r))} onChange={() => select.onToggle(rowKey(r))} aria-label={`Pilih ${select.label(r)}`} />
+  );
   return (
     <>
       <div className="hidden overflow-x-auto rounded-card border border-line bg-surface tablet:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-line text-[13px] text-ink-muted">
+              {select && <th scope="col" className="w-10 px-4 py-3"><input type="checkbox" className="h-5 w-5 accent-primary" checked={semua} onChange={() => select.onToggleAll(ids)} aria-label="Pilih semua di halaman ini" /></th>}
               {columns.map((c) => <th key={c.key} scope="col" className={cn('px-4 py-3 font-semibold', c.className)}>{c.header}</th>)}
               {actions && <th scope="col" className="px-4 py-3 text-right font-semibold">Aksi</th>}
             </tr>
@@ -68,6 +77,7 @@ export function DataTable<T>({ rows, columns, rowKey, card, actions }: { rows: T
           <tbody>
             {rows.map((r) => (
               <tr key={rowKey(r)} className="border-b border-line/70 last:border-0 hover:bg-background/60">
+                {select && <td className="px-4 py-3 align-middle">{kotak(r)}</td>}
                 {columns.map((c) => <td key={c.key} className={cn('px-4 py-3 align-middle', c.className)}>{c.cell(r)}</td>)}
                 {actions && <td className="px-4 py-3 text-right">{actions(r)}</td>}
               </tr>
@@ -75,10 +85,13 @@ export function DataTable<T>({ rows, columns, rowKey, card, actions }: { rows: T
           </tbody>
         </table>
       </div>
+      {select && rows.length > 0 && (
+        <label className="flex items-center gap-2 text-[13px] font-semibold tablet:hidden"><input type="checkbox" className="h-5 w-5 accent-primary" checked={semua} onChange={() => select.onToggleAll(ids)} /> Pilih semua di halaman ini</label>
+      )}
       <ul className="flex flex-col gap-3 tablet:hidden">
         {rows.map((r) => (
           <li key={rowKey(r)} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
-            {card ? card(r) : columns.map((c) => <div key={c.key}>{c.cell(r)}</div>)}
+            {select ? <div className="flex items-start gap-3">{kotak(r)}<div className="min-w-0 flex-1">{card ? card(r) : columns.map((c) => <div key={c.key}>{c.cell(r)}</div>)}</div></div> : card ? card(r) : columns.map((c) => <div key={c.key}>{c.cell(r)}</div>)}
             {actions && <div className="flex flex-wrap gap-2 border-t border-line pt-3">{actions(r)}</div>}
           </li>
         ))}

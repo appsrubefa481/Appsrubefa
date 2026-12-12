@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, BadgeCheck, CheckCircle2, Eye, Lock, Pencil, Plus, RotateCcw, ShieldCheck, Upload, Undo2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,6 +10,7 @@ import { call, errorMessage } from '@/services/apiClient';
 import { formatTanggal } from '@/utils/format';
 import { Judul, Notice, label } from './AssessmentPages';
 import { PaketTkaForm, TulisSoalTka } from './TkaFormulir';
+import { BulkActions, toggleSatu, toggleSemua } from '@/components/shared/BulkActions';
 
 /**
  * TKA – pengelolaan (TkaBankSoal.gs, TkaPaket.gs, TkaUjian.gs).
@@ -48,6 +49,9 @@ export function TkaBankPage() {
   const [page, setPage] = useState(1);
   const f = { status_soal: status, search: cari, page, limit: 20 };
   const q = useQuery({ queryKey: [uid, 'tka.questions.list', f], queryFn: () => call<{ items: Ringkas[]; total: number }>('tka.questions.list', f) });
+  // Batch 26b: pilihan soal untuk aksi massal; dikosongkan saat filter berubah (tetap saat pindah halaman).
+  const [pilih, setPilih] = useState<Set<string>>(new Set());
+  useEffect(() => { setPilih(new Set()); }, [status, cari]);
   const [lihat, setLihat] = useState('');
   const [aksi, setAksi] = useState<{ s: Ringkas; a: AksiSoal } | null>(null);
   const [notice, setNotice] = useState('');
@@ -68,7 +72,10 @@ export function TkaBankPage() {
       </div>
       {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !(q.data?.items ?? []).length ? <EmptyState title="Belum ada soal" description="Klik Tulis soal, atau gunakan Generator Soal AI." /> : (
         <>
+          <BulkActions kategori="tka" admin={admin} terpilih={[...pilih]} filter={{ status_soal: status, search: cari }} onBatal={() => setPilih(new Set())}
+            onSelesai={async (m) => { setNotice(m); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.list'] }); }} />
           <DataTable rows={q.data!.items} columns={kolom} rowKey={(s) => s.soal_id}
+            select={{ selected: pilih, onToggle: (id) => setPilih((x) => toggleSatu(id, x)), onToggleAll: (ids) => setPilih((x) => toggleSemua(ids, x)), label: (s) => s.kode_soal }}
             actions={(s) => (
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setLihat(s.soal_id)} aria-label={`Lihat ${s.kode_soal}`}><Eye className="h-4 w-4" aria-hidden="true" /></Button>
