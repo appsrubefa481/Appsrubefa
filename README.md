@@ -115,5 +115,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 7a | Formulir Pendaftaran Siswa Baru (publik, program boleh lebih dari 1) + menu admin Pendaftaran Siswa: setujui membuat siswa, orang tua, kelas, akun | selesai (PR #37) |
 | 8a | Refactor Assessment: navigasi Assessment Reguler (6) + Modul TKA (3), Bank Soal 3 tab, Paket & Penugasan satu menu | selesai (PR #38) |
 | 8b | Aksi massal Bank Soal Umum & TKA: pilih banyak, Terbitkan/Arsipkan/Hapus terpilih atau semua sesuai filter, konfirmasi jumlah terdampak (backend Batch 26b) | selesai (PR #39) |
-| 8c | Agenda kelas di Absensi Saya (materi wajib saat absen masuk, bisa dilengkapi 7 hari) + ekspor/impor Excel Bank Soal TKA (backend Batch 24d + 20d) | menunggu PR |
+| 8c | Agenda kelas di Absensi Saya (materi wajib saat absen masuk, bisa dilengkapi 7 hari) + ekspor/impor Excel Bank Soal TKA (backend Batch 24d + 20d) | selesai (PR #40) |
 | 4 | Halaman modul lainnya | belum |
