@@ -119,5 +119,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 9a | Halaman login premium (split ungu, maskot dari public/assets/rubefa-mascot.png, Ingat saya via cookie sesi proxy, info Lupa password) | selesai (PR #41) |
 | 9c | SUPERADMIN langsung menerbitkan soal draf (Umum & TKA, satuan & massal; AI wajib ditinjau, TKA wajib lolos validasi) – backend Batch 26b-2 | selesai (PR #43) |
 | 9d | Nomor induk siswa otomatis TTTTBB + urut per bulan (Data Siswa, impor, persetujuan pendaftaran) – backend Batch 25b | selesai (PR #44) |
-| 9e | Impor Siswa & Orang Tua sekaligus (parsial, bisa paling awal, aman diimpor ulang) + pesan urutan impor diperbaiki – backend Batch 23c | menunggu PR |
+| 9e | Impor Siswa & Orang Tua sekaligus (parsial, bisa paling awal, aman diimpor ulang) + pesan urutan impor diperbaiki – backend Batch 23c | selesai (PR #45) |
 | 4 | Halaman modul lainnya | belum |
