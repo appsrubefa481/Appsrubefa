@@ -118,5 +118,5 @@ Lihat dokumen Project "RUBEFA_Tahap1_Audit_Backend.md" untuk API mapping (290 ac
 | 8c | Agenda kelas di Absensi Saya (materi wajib saat absen masuk, bisa dilengkapi 7 hari) + ekspor/impor Excel Bank Soal TKA (backend Batch 24d + 20d) | selesai (PR #40) |
 | 9a | Halaman login premium (split ungu, maskot dari public/assets/rubefa-mascot.png, Ingat saya via cookie sesi proxy, info Lupa password) | selesai (PR #41) |
 | 9c | SUPERADMIN langsung menerbitkan soal draf (Umum & TKA, satuan & massal; AI wajib ditinjau, TKA wajib lolos validasi) – backend Batch 26b-2 | selesai (PR #43) |
-| 9d | Nomor induk siswa otomatis TTTTBB + urut per bulan (Data Siswa, impor, persetujuan pendaftaran) – backend Batch 25b | menunggu PR |
+| 9d | Nomor induk siswa otomatis TTTTBB + urut per bulan (Data Siswa, impor, persetujuan pendaftaran) – backend Batch 25b | selesai (PR #44) |
 | 4 | Halaman modul lainnya | belum |
