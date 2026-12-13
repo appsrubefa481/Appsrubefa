@@ -4,7 +4,7 @@ import { Button } from '@/components/ui';
 import { ConfirmationDialog, ErrorBox } from '@/components/shared/Dialogs';
 import { errorMessage } from '@/services/apiClient';
 import {
-  LABEL_AKSI_MASSAL, jumlahBerubah, kalimatHasil, massal, prosesSampaiSelesai, rincianPratinjau,
+  LABEL_AKSI_MASSAL, adaAiBelumDitinjau, jumlahBerubah, kalimatHasil, massal, prosesSampaiSelesai, rincianPratinjau,
   type AksiMassal, type BankKategori, type Cakupan, type Pratinjau,
 } from '@/services/bankMassalService';
 
@@ -13,28 +13,39 @@ import {
  * Alur: klik aksi → backend menghitung dampak (pratinjau) → dialog menampilkan jumlah terdampak → konfirmasi → proses.
  * "Semua sesuai filter" hanya ditampilkan untuk admin; backend tetap menolak peran lain.
  */
-export function BulkActions({ kategori, terpilih, filter, admin, onBatal, onSelesai }: {
+export function BulkActions({ kategori, terpilih, filter, admin, superadmin = false, onBatal, onSelesai }: {
   kategori: BankKategori;
   terpilih: string[];
   filter: Record<string, unknown>;
   admin: boolean;
+  /** Batch 26b-2: superadmin boleh langsung menerbitkan soal yang belum disetujui (aturan di backend). */
+  superadmin?: boolean;
   onBatal: () => void;
   onSelesai: (pesan: string) => Promise<void> | void;
 }) {
   const [memuat, setMemuat] = useState('');
   const [galat, setGalat] = useState('');
-  const [dialog, setDialog] = useState<{ aksi: AksiMassal; cakupan: Cakupan; p: Pratinjau } | null>(null);
+  const [dialog, setDialog] = useState<{ aksi: AksiMassal; cakupan: Cakupan; p: Pratinjau; ditinjau: boolean } | null>(null);
+  const permintaan = (aksi: AksiMassal, cakupan: Cakupan, ditinjau: boolean) => ({ ...(cakupan === 'SEMUA' ? { aksi, cakupan, filter } : { aksi, cakupan, soal_ids: terpilih }), ...(ditinjau ? { sudah_ditinjau: true } : {}) });
+  /** Centang "sudah ditinjau" untuk soal AI: hitung ulang dampaknya dari backend. */
+  async function setDitinjau(v: boolean) {
+    if (!dialog) return;
+    const { aksi, cakupan } = dialog;
+    setDialog((d) => (d ? { ...d, ditinjau: v } : d));
+    try { const p = await massal.pratinjau(kategori, permintaan(aksi, cakupan, v)); setDialog((d) => (d && d.ditinjau === v ? { ...d, p } : d)); }
+    catch (e) { setDialog((d) => (d ? { ...d, ditinjau: !v } : d)); setGalat(errorMessage(e)); }
+  }
   const [kemajuan, setKemajuan] = useState('');
 
   async function mulai(aksi: AksiMassal, cakupan: Cakupan) {
     setGalat(''); setMemuat(`${aksi}-${cakupan}`);
     try {
-      const p = await massal.pratinjau(kategori, cakupan === 'SEMUA' ? { aksi, cakupan, filter } : { aksi, cakupan, soal_ids: terpilih });
-      if (!jumlahBerubah(p)) {
+      const p = await massal.pratinjau(kategori, permintaan(aksi, cakupan, false));
+      if (!jumlahBerubah(p) && !adaAiBelumDitinjau(p)) {
         setGalat(`Tidak ada soal yang dapat di${LABEL_AKSI_MASSAL[aksi].toLowerCase()}. ${rincianPratinjau(p).join('; ')}`.trim());
         return;
       }
-      setDialog({ aksi, cakupan, p });
+      setDialog({ aksi, cakupan, p, ditinjau: false });
     } catch (e) { setGalat(errorMessage(e)); } finally { setMemuat(''); }
   }
 
@@ -73,12 +84,20 @@ export function BulkActions({ kategori, terpilih, filter, admin, onBatal, onSele
             <p>{dialog.p.jumlah_cocok} soal {dialog.cakupan === 'SEMUA' ? 'cocok dengan filter' : 'dipilih'}. Dampaknya:</p>
             <ul className="list-disc pl-5">{rincianPratinjau(dialog.p).map((b) => <li key={b}>{b}</li>)}</ul>
             {dialog.p.akan_dihapus > 0 && <p className="font-semibold text-danger">Soal yang dihapus permanen tidak dapat dikembalikan.</p>}
+            {superadmin && dialog.aksi === 'TERBITKAN' && <p className="text-[13px] text-ink-muted">Sebagai superadmin, draf dan soal yang belum disetujui ikut diterbitkan langsung.{kategori === 'tka' ? ' Soal TKA tetap diperiksa ulang kisi-kisi dan kuncinya.' : ''}</p>}
+            {dialog.aksi === 'TERBITKAN' && (adaAiBelumDitinjau(dialog.p) || dialog.ditinjau) && (
+              <label className="flex items-start gap-2 rounded-input bg-warning-bg px-3 py-2.5 text-[13px]">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={dialog.ditinjau} onChange={(e) => void setDitinjau(e.target.checked)} />
+                <span>Saya sudah meninjau isi dan kunci jawaban soal buatan AI yang ikut diterbitkan.</span>
+              </label>
+            )}
           </div>
         )}
         onClose={() => setDialog(null)}
         onConfirm={async () => {
           if (!dialog) return;
-          const req = dialog.cakupan === 'SEMUA' ? { aksi: dialog.aksi, cakupan: dialog.cakupan, filter } : { aksi: dialog.aksi, cakupan: dialog.cakupan, soal_ids: terpilih };
+          if (!jumlahBerubah(dialog.p)) throw new Error('Belum ada soal yang dapat diproses. Centang pernyataan tinjauan soal AI bila sudah memeriksanya.');
+          const req = permintaan(dialog.aksi, dialog.cakupan, dialog.ditinjau);
           let hasil;
           try {
             hasil = await prosesSampaiSelesai(kategori, req, (t) => setKemajuan(t.sisa ? `Memproses… ${t.diterbitkan + t.diarsipkan + t.dihapus} selesai, ${t.sisa} lagi.` : ''));

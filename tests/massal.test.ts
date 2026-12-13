@@ -47,3 +47,19 @@ describe('proses berulang sampai sisa habis', () => {
     expect(h.sisa).toBe(10);
   });
 });
+
+import { aksiTka } from '@/pages/admin/TkaAdminPages';
+import { adaAiBelumDitinjau, ALASAN_AI } from '@/services/bankMassalService';
+describe('terbit langsung superadmin (Batch 26b-2)', () => {
+  it('tombol Terbitkan TKA: superadmin dari draf/divalidasi/ditinjau; admin tetap dari disetujui', () => {
+    expect(aksiTka('DRAFT', true, true)).toContain('publish');
+    expect(aksiTka('DITINJAU', true, true)).toContain('publish');
+    expect(aksiTka('DITOLAK', true, true)).not.toContain('publish');
+    expect(aksiTka('DRAFT', true, false)).not.toContain('publish');
+    expect(aksiTka('DISETUJUI', true, false)).toContain('publish');
+  });
+  it('mendeteksi soal AI yang belum dinyatakan ditinjau', () => {
+    expect(adaAiBelumDitinjau({ dilewati: [{ alasan: ALASAN_AI, jumlah: 2 }] })).toBe(true);
+    expect(adaAiBelumDitinjau({ dilewati: [{ alasan: 'Sudah terbit', jumlah: 1 }] })).toBe(false);
+  });
+});
