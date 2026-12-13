@@ -3,8 +3,9 @@ import type { LoginResult, MyPermissions, SessionUser } from '@/types/api';
 
 /** Layanan autentikasi. Semua nama action sesuai api.gs (Batch 8c). */
 export const authService = {
-  login(identifier: string, password: string) {
-    return call<LoginResult>('auth.login', { identifier: identifier.trim(), password });
+  /** ingatSaya = false → proxy menyimpan sesi hanya sampai browser ditutup (backend tidak berubah). */
+  login(identifier: string, password: string, ingatSaya = true) {
+    return call<LoginResult>('auth.login', { identifier: identifier.trim(), password, ingat_saya: ingatSaya });
   },
   logout() {
     return call<null>('logout');

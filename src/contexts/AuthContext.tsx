@@ -12,7 +12,7 @@ interface AuthState {
   menus: MenuPermission[];
   /** Pesan bila status 'error' (mis. server tidak dapat dihubungi saat memuat sesi). */
   loadError: string;
-  login: (identifier: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string, ingatSaya?: boolean) => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (lama: string, baru: string) => Promise<void>;
   reload: () => Promise<void>;
@@ -74,8 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reset]);
 
   const login = useCallback(
-    async (identifier: string, password: string) => {
-      await authService.login(identifier, password); // proxy menyimpan token di cookie HttpOnly
+    async (identifier: string, password: string, ingatSaya = true) => {
+      await authService.login(identifier, password, ingatSaya); // proxy menyimpan token di cookie HttpOnly
       queryClient.clear();
       await loadSession();
     },

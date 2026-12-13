@@ -48,6 +48,26 @@ describe('proxy /api/rpc', () => {
     expect(body.data.user.role).toBe('ADMIN');
   });
 
+  it('Ingat saya tidak dicentang: cookie sesi browser tanpa Max-Age; ingat_saya tidak diteruskan', async () => {
+    const seen: { body?: string } = {};
+    const res = await handleRpc(req({ action: 'auth.login', payload: { identifier: 'a', password: 'b', ingat_saya: false } }), {
+      APPS_SCRIPT_URL: URL_GAS,
+      fetchImpl: fakeUpstream({ success: true, data: { token: 'TKN', expires_in: 7776000 } }, seen),
+    });
+    const cookie = res.headers.get('set-cookie')!;
+    expect(cookie).toContain(`${COOKIE_NAME}=TKN`);
+    expect(cookie).not.toContain('Max-Age');
+    expect(JSON.parse(seen.body!).payload).toEqual({ identifier: 'a', password: 'b' });
+  });
+
+  it('Ingat saya dicentang: cookie tetap tersimpan sesuai masa sesi', async () => {
+    const res = await handleRpc(req({ action: 'auth.login', payload: { identifier: 'a', password: 'b', ingat_saya: true } }), {
+      APPS_SCRIPT_URL: URL_GAS,
+      fetchImpl: fakeUpstream({ success: true, data: { token: 'TKN', expires_in: 7776000 } }),
+    });
+    expect(res.headers.get('set-cookie')).toContain('Max-Age=7776000');
+  });
+
   it('sesi berakhir: cookie dihapus', async () => {
     const res = await handleRpc(req({ action: 'me' }, { cookie: `${COOKIE_NAME}=LAMA` }), {
       APPS_SCRIPT_URL: URL_GAS,

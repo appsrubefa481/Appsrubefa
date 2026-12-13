@@ -7,6 +7,17 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Halaman login premium (Tahap 9a): animasi ringan; dipakai dengan motion-safe:
+      keyframes: {
+        'masuk-pelan': { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+        'melayang': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } },
+        'cahaya': { '0%, 100%': { opacity: '0.55' }, '50%': { opacity: '0.85' } },
+      },
+      animation: {
+        'masuk-pelan': 'masuk-pelan 0.6s ease-out both',
+        'melayang': 'melayang 7s ease-in-out infinite',
+        'cahaya': 'cahaya 8s ease-in-out infinite',
+      },
       colors: {
         primary: { DEFAULT: v('primary'), dark: v('primary-dark'), foreground: v('surface') },
         secondary: { DEFAULT: v('secondary') },
