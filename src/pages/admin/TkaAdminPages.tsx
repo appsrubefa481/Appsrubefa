@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, BadgeCheck, CheckCircle2, Eye, Lock, Pencil, Plus, RotateCcw, ShieldCheck, Upload, Undo2 } from 'lucide-react';
+import { Archive, BadgeCheck, CheckCircle2, Download, Eye, FileUp, Lock, Pencil, Plus, RotateCcw, ShieldCheck, Upload, Undo2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, ErrorBox, dialogClass, useNativeDialog } from '@/components/shared/Dialogs';
@@ -9,7 +9,8 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/Sta
 import { call, errorMessage } from '@/services/apiClient';
 import { formatTanggal } from '@/utils/format';
 import { Judul, Notice, label } from './AssessmentPages';
-import { PaketTkaForm, TulisSoalTka } from './TkaFormulir';
+import { PaketTkaForm, TulisSoalTka, useRefTka } from './TkaFormulir';
+import { eksporBankTka, ImporBankTkaDialog } from './TkaExcel';
 import { BulkActions, toggleSatu, toggleSemua } from '@/components/shared/BulkActions';
 
 /**
@@ -52,6 +53,17 @@ export function TkaBankPage() {
   // Batch 26b: pilihan soal untuk aksi massal; dikosongkan saat filter berubah (tetap saat pindah halaman).
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   useEffect(() => { setPilih(new Set()); }, [status, cari]);
+  // Batch 20d: ekspor/impor Excel
+  const [impor, setImpor] = useState(false);
+  const [mengekspor, setMengekspor] = useState(false);
+  const refTka = useRefTka(true);
+  async function ekspor() {
+    setMengekspor(true); setNotice(''); setGalatEkspor('');
+    try { setNotice(await eksporBankTka({ status_soal: status, search: cari, termasuk_arsip: status === 'ARSIP' }, refTka.data)); }
+    catch (e) { setNotice(''); setGalatEkspor(errorMessage(e)); }
+    finally { setMengekspor(false); }
+  }
+  const [galatEkspor, setGalatEkspor] = useState('');
   const [lihat, setLihat] = useState('');
   const [aksi, setAksi] = useState<{ s: Ringkas; a: AksiSoal } | null>(null);
   const [notice, setNotice] = useState('');
@@ -64,7 +76,12 @@ export function TkaBankPage() {
   ];
   return (
     <div className="flex flex-col gap-5">
-      <Judul title="Bank Soal TKA" sub={q.data ? `${total} soal` : 'Memuat data...'} action={<Button onClick={() => setTulis({})}><Plus className="h-4 w-4" aria-hidden="true" /> Tulis soal</Button>} />
+      <Judul title="Bank Soal TKA" sub={q.data ? `${total} soal` : 'Memuat data...'} action={
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" disabled={mengekspor} onClick={() => void ekspor()}><Download className="h-4 w-4" aria-hidden="true" /> {mengekspor ? 'Menyiapkan…' : 'Ekspor Excel'}</Button>
+          <Button variant="secondary" onClick={() => setImpor(true)}><FileUp className="h-4 w-4" aria-hidden="true" /> Impor Excel</Button>
+          <Button onClick={() => setTulis({})}><Plus className="h-4 w-4" aria-hidden="true" /> Tulis soal</Button>
+        </div>} />
       <Notice text={notice} onClose={() => setNotice('')} />
       <div className="flex flex-wrap gap-2.5">
         <SearchBar value={cari} onChange={(v) => { setCari(v); setPage(1); }} placeholder="Cari pertanyaan atau kode..." label="Cari soal TKA" />
@@ -89,6 +106,8 @@ export function TkaBankPage() {
       )}
       <p className="text-xs text-ink-muted">Alur: Draf → Validasi otomatis → Ajukan tinjauan → Disetujui admin → Terbit. Soal hanya bisa diubah saat berstatus Draf, Divalidasi, atau Ditolak.</p>
       <LihatSoalTka id={lihat} onClose={() => setLihat('')} />
+      {galatEkspor && <ErrorBox message={galatEkspor} />}
+      <ImporBankTkaDialog open={impor} refTka={refTka.data} onClose={() => setImpor(false)} onSelesai={async (m) => { setNotice(m); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.list'] }); }} />
       <TulisSoalTka open={!!tulis} editId={tulis?.id} onClose={() => setTulis(null)} onSaved={async (m) => { setTulis(null); setNotice(m); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.list'] }); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.get'] }); }} />
       <ConfirmationDialog open={!!aksi} title={aksi ? `${LABEL[aksi.a]}?` : ''} confirmLabel={aksi ? LABEL[aksi.a] : ''} tone={aksi?.a === 'reject' || aksi?.a === 'archive' ? 'danger' : undefined}
         reasonLabel={aksi?.a === 'reject' ? 'Catatan penolakan' : aksi?.a === 'review' || aksi?.a === 'approve' ? 'Catatan (opsional)' : undefined} reasonRequired={aksi?.a === 'reject'}
