@@ -8,6 +8,7 @@ import {
   ENTITAS, imporMaster, kepala, keBaris, muatRef, uraiMaster, URUTAN_IMPOR, type Entitas, type HasilImpor, type JenisRef, type Rencana,
 } from '@/services/masterExcel';
 import { bacaXlsx, namaLembar, tulisXlsx, unduhBlob, type LembarXlsx } from '@/utils/excel';
+import { ImporSiswaOrtuDialog, KartuSiswaOrtu } from './SiswaOrtuImport';
 
 /** Ekspor & Impor Data Master (Batch 23b). Menu: Data Master → Ekspor & Impor Data. */
 const tgl = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(/-/g, '');
@@ -38,6 +39,7 @@ export function MasterExcelPage() {
   const [pesan, setPesan] = useState<{ ok?: boolean; teks: string }>({ teks: '' });
   const [sibuk, setSibuk] = useState('');
   const [impor, setImpor] = useState<Entitas | null>(null);
+  const [imporSO, setImporSO] = useState(false);
   const daftar = ENTITAS.filter((e) => can(e.menu));
 
   async function jalan(e: Entitas, templat: boolean) {
@@ -49,8 +51,9 @@ export function MasterExcelPage() {
     <div className="flex flex-col gap-5">
       <div><h1 className="text-2xl font-extrabold">Ekspor & Impor Data</h1><p className="text-sm text-ink-muted">Unduh data master ke Excel, perbaiki atau tambah data di Excel/Google Sheets, lalu impor kembali.</p></div>
       {pesan.teks && (pesan.ok ? <div role="status" className="rounded-card bg-success-bg px-4 py-3 text-sm font-semibold text-success">{pesan.teks}</div> : <ErrorBox message={pesan.teks} />)}
-      <p className="rounded-card bg-info-bg px-4 py-3 text-sm text-info">{URUTAN_IMPOR} Data yang dirujuk (mis. program untuk kelas) harus sudah ada sebelum diimpor.</p>
+      <p className="rounded-card bg-info-bg px-4 py-3 text-sm text-info">{URUTAN_IMPOR} Untuk data siswa baru, paling mudah pakai <b>Siswa & Orang Tua (sekaligus)</b>.</p>
       <div className="grid gap-3 min-[700px]:grid-cols-2 xl:grid-cols-3">
+        {can('SISWA', 'tambah') && can('ORANG_TUA', 'tambah') && <KartuSiswaOrtu onImpor={() => setImporSO(true)} />}
         {daftar.map((e) => {
           const bolehImpor = can(e.menu, 'tambah') || can(e.menu, 'ubah');
           return (
@@ -67,6 +70,7 @@ export function MasterExcelPage() {
         })}
       </div>
       {impor && <ImporMasterDialog e={impor} onClose={() => setImpor(null)} />}
+      {imporSO && <ImporSiswaOrtuDialog onClose={() => setImporSO(false)} />}
     </div>
   );
 }

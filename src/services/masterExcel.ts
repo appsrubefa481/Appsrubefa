@@ -61,7 +61,8 @@ export const ENTITAS: Entitas[] = [
       { f: 'catatan', label: 'Catatan' }, { f: 'status_jadwal', label: 'Status', info: true }] },
 ];
 export const entitas = (k: string) => ENTITAS.find((e) => e.kunci === k)!;
-export const URUTAN_IMPOR = 'Urutan impor data baru: Program → Pengajar → Kelas → Siswa → Orang Tua → Relasi → Jadwal.';
+/** Hanya data yang MERUJUK data lain yang perlu urutan. Siswa, Orang Tua, Pengajar, Program bisa kapan saja. */
+export const URUTAN_IMPOR = 'Siswa, Orang Tua, Pengajar, dan Program bisa diimpor kapan saja, termasuk paling awal. Yang perlu menunggu hanya data yang merujuk data lain: Kelas (butuh Program & Pengajar), Relasi Siswa & Kelas (butuh Siswa & Kelas), dan Jadwal (butuh Kelas & Pengajar).';
 
 /* ---------------- normalisasi nilai ---------------- */
 const TZ = 'Asia/Jakarta';
