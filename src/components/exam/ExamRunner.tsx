@@ -6,6 +6,7 @@ import { GambarSoal } from '@/components/shared/GambarSoal';
 import { ApiError, errorMessage } from '@/services/apiClient';
 import { formatSisa, terjawab, type HasilUjian, type Jawaban, type Keadaan, type LayananUjian, type MuatanUjian, type SoalUjian } from '@/services/examService';
 import { cn } from '@/lib/cn';
+import { ambilKiriman, bacaLokal, gabungAwal, hapusLokal, jedaCoba, jedaNormal, setelahTerkirim, tambahTertunda, tulisLokal, type Tertunda } from './antrianJawaban';
 
 /** Media hanya ditampilkan bila berupa URL http(s); teks soal ditampilkan sebagai teks biasa (bukan HTML). */
 const urlAman = (u?: string) => (u && /^https:\/\//i.test(u) ? u : '');
@@ -13,7 +14,8 @@ function Teks({ children, className }: { children: string; className?: string })
   return <div className={cn('whitespace-pre-line break-words', className)}>{children}</div>;
 }
 
-type Simpan = 'idle' | 'menyimpan' | 'gagal';
+type Simpan = 'idle' | 'menyimpan' | 'menunggu' | 'gagal';
+const tidur = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
 export function ExamRunner({ layanan, awal, onKeluar }: { layanan: LayananUjian; awal: Keadaan; onKeluar: () => void }) {
   const [keadaan, setKeadaan] = useState<Keadaan>(awal);
@@ -22,9 +24,14 @@ export function ExamRunner({ layanan, awal, onKeluar }: { layanan: LayananUjian;
 }
 
 function Pengerjaan({ layanan, m, onSelesai }: { layanan: LayananUjian; m: MuatanUjian; onSelesai: (k: Keadaan) => void }) {
+  // Batch 28a: bila layanan punya jawabBanyak (TKA), jawaban disimpan di perangkat lalu dikirim berkelompok.
+  const berkelompok = !!layanan.jawabBanyak;
+  const tertunda = useRef<Tertunda>(berkelompok ? bacaLokal(m.sesi_id) : {});
   const [idx, setIdx] = useState(0);
-  const [jawaban, setJawaban] = useState<Record<string, Jawaban>>(m.jawaban);
-  const [simpan, setSimpan] = useState<Record<string, Simpan>>({});
+  const [jawaban, setJawaban] = useState<Record<string, Jawaban>>(() => (berkelompok ? gabungAwal(m.jawaban, tertunda.current) : m.jawaban));
+  const [simpan, setSimpan] = useState<Record<string, Simpan>>(() => Object.fromEntries(Object.keys(tertunda.current).map((k) => [k, 'menunggu' as Simpan])));
+  const [jmlTunda, setJmlTunda] = useState(Object.keys(tertunda.current).length);
+  const [gangguan, setGangguan] = useState(false);
   const [galat, setGalat] = useState('');
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [mengumpul, setMengumpul] = useState(false);
@@ -32,26 +39,114 @@ function Pengerjaan({ layanan, m, onSelesai }: { layanan: LayananUjian; m: Muata
   const [sisa, setSisa] = useState(m.sisa_detik);
   const antre = useRef<Promise<unknown>>(Promise.resolve());
   const selesaiRef = useRef(false);
+  const kirim = useRef<{ sibuk: boolean; timer: number | null; gagal: number }>({ sibuk: false, timer: null, gagal: 0 });
+  const versi = useRef(0);
+  const nomorDari = (id: string) => m.soal.find((x) => x.soal_id === id)?.nomor ?? '?';
+  const sisaSekarang = () => Math.max(0, Math.round((akhir.current - Date.now()) / 1000));
 
-  const kumpul = useCallback(async () => {
+  const selesaiKarenaWaktu = useCallback(async () => {
+    selesaiRef.current = true;
+    try { hapusLokal(m.sesi_id); onSelesai(await layanan.state(m.sesi_id)); } catch (e2) { setGalat(errorMessage(e2)); }
+  }, [layanan, m.sesi_id, onSelesai]);
+
+  /** Mengirim semua jawaban yang tertunda. 'ok' = tidak ada sisa, 'gagal' = masih ada, 'selesai' = waktu habis. */
+  const kirimSekarang = useCallback(async (): Promise<'ok' | 'gagal' | 'selesai'> => {
+    const k = kirim.current;
+    if (k.timer !== null) { window.clearTimeout(k.timer); k.timer = null; }
+    if (k.sibuk || !layanan.jawabBanyak) return 'gagal';
+    const { item, versi: v } = ambilKiriman(tertunda.current);
+    if (!item.length) return 'ok';
+    k.sibuk = true;
+    setSimpan((x) => ({ ...x, ...Object.fromEntries(item.map((i) => [i.soal_id, 'menyimpan' as Simpan])) }));
+    let hasil: 'ok' | 'gagal' | 'selesai' = 'gagal';
+    try {
+      const r = await layanan.jawabBanyak(m.sesi_id, item);
+      const ditolak = new Map((r?.ditolak ?? []).map((d) => [d.soal_id, d.pesan]));
+      tertunda.current = setelahTerkirim(tertunda.current, v);
+      tulisLokal(m.sesi_id, tertunda.current);
+      if (typeof r?.sisa_detik === 'number') akhir.current = Date.now() + r.sisa_detik * 1000;
+      k.gagal = 0; setGangguan(false);
+      setSimpan((x) => ({ ...x, ...Object.fromEntries(item.map((i) => [i.soal_id, (ditolak.has(i.soal_id) ? 'gagal' : tertunda.current[i.soal_id] ? 'menunggu' : 'idle') as Simpan])) }));
+      if (ditolak.size) setGalat([...ditolak].map(([id, p]) => `Jawaban nomor ${nomorDari(id)} tidak diterima: ${p}`).join(' '));
+      hasil = Object.keys(tertunda.current).length ? 'gagal' : 'ok';
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'TIME_UP') { hasil = 'selesai'; await selesaiKarenaWaktu(); }
+      else {
+        k.gagal++; setGangguan(true);
+        setSimpan((x) => ({ ...x, ...Object.fromEntries(item.map((i) => [i.soal_id, 'menunggu' as Simpan])) }));
+      }
+    } finally {
+      k.sibuk = false;
+      setJmlTunda(Object.keys(tertunda.current).length);
+      if (hasil !== 'selesai' && !selesaiRef.current && Object.keys(tertunda.current).length) {
+        k.timer = window.setTimeout(() => { k.timer = null; void kirimSekarang(); }, k.gagal ? jedaCoba(k.gagal) : jedaNormal(sisaSekarang()));
+      }
+    }
+    return hasil;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layanan, m.sesi_id, selesaiKarenaWaktu]);
+
+  const jadwalKirim = useCallback(() => {
+    const k = kirim.current;
+    if (k.timer !== null || k.sibuk) return;
+    k.timer = window.setTimeout(() => { k.timer = null; void kirimSekarang(); }, k.gagal ? jedaCoba(k.gagal) : jedaNormal(sisaSekarang()));
+  }, [kirimSekarang]);
+
+  // Kirim yang tertunda dari kunjungan sebelumnya; kirim saat koneksi kembali / tab ditinggalkan; bersihkan pengatur waktu.
+  useEffect(() => {
+    if (!berkelompok) return;
+    if (Object.keys(tertunda.current).length) jadwalKirim();
+    const online = () => { void kirimSekarang(); };
+    const tersembunyi = () => { if (document.visibilityState === 'hidden') void kirimSekarang(); };
+    window.addEventListener('online', online);
+    document.addEventListener('visibilitychange', tersembunyi);
+    const k = kirim.current;
+    return () => { window.removeEventListener('online', online); document.removeEventListener('visibilitychange', tersembunyi); if (k.timer !== null) { window.clearTimeout(k.timer); k.timer = null; } };
+  }, [berkelompok, jadwalKirim, kirimSekarang]);
+
+  const kumpul = useCallback(async (otomatis = false) => {
     if (selesaiRef.current) return;
     selesaiRef.current = true; setMengumpul(true); setGalat('');
-    try { await antre.current.catch(() => undefined); onSelesai(await layanan.kumpul(m.sesi_id)); }
+    try {
+      if (berkelompok) {
+        for (let i = 0; i < 4 && Object.keys(tertunda.current).length; i++) {
+          while (kirim.current.sibuk) await tidur(200);
+          const h = await kirimSekarang();
+          if (h === 'selesai') return;
+          if (h === 'gagal') await tidur(1500 * (i + 1));
+        }
+        const n = Object.keys(tertunda.current).length;
+        if (n && !otomatis) { selesaiRef.current = false; setGalat(`${n} jawaban belum terkirim. Periksa koneksi internet, lalu tekan Kumpulkan lagi. Jawaban tetap aman di perangkat ini.`); jadwalKirim(); return; }
+        if (otomatis) await tidur(Math.round(Math.random() * 10000));   // sebar beban saat waktu habis serentak
+      } else await antre.current.catch(() => undefined);
+      const hasilAkhir = await layanan.kumpul(m.sesi_id);
+      hapusLokal(m.sesi_id);
+      onSelesai(hasilAkhir);
+    }
     catch (e) { selesaiRef.current = false; setGalat(errorMessage(e)); }
     finally { setMengumpul(false); }
-  }, [layanan, m.sesi_id, onSelesai]);
+  }, [berkelompok, jadwalKirim, kirimSekarang, layanan, m.sesi_id, onSelesai]);
 
   useEffect(() => {
     const t = window.setInterval(() => {
-      const s = Math.max(0, Math.round((akhir.current - Date.now()) / 1000));
+      const s = sisaSekarang();
       setSisa(s);
-      if (s <= 0) { window.clearInterval(t); void kumpul(); }
+      if (berkelompok && s <= 30 && s > 0 && Object.keys(tertunda.current).length && !kirim.current.sibuk && !kirim.current.gagal) void kirimSekarang();
+      if (s <= 0) { window.clearInterval(t); void kumpul(true); }
     }, 1000);
     return () => window.clearInterval(t);
-  }, [kumpul]);
+  }, [berkelompok, kirimSekarang, kumpul]);
 
   function ubah(soal: SoalUjian, nilai: Jawaban | null) {
     setJawaban((j) => { const n = { ...j }; if (nilai === null) delete n[soal.soal_id]; else n[soal.soal_id] = nilai; return n; });
+    if (berkelompok) {
+      tertunda.current = tambahTertunda(tertunda.current, soal.soal_id, nilai, ++versi.current);
+      tulisLokal(m.sesi_id, tertunda.current);
+      setJmlTunda(Object.keys(tertunda.current).length);
+      setSimpan((x) => ({ ...x, [soal.soal_id]: 'menunggu' }));
+      jadwalKirim();
+      return;
+    }
     setSimpan((x) => ({ ...x, [soal.soal_id]: 'menyimpan' }));
     antre.current = antre.current.catch(() => undefined).then(async () => {
       try {
@@ -80,6 +175,12 @@ function Pengerjaan({ layanan, m, onSelesai }: { layanan: LayananUjian; m: Muata
         </div>
       </div>
       {galat && <ErrorBox message={galat} />}
+      {berkelompok && (gangguan || jmlTunda > 0) && (
+        <p role="status" className={cn('flex items-center gap-2 rounded-input px-3 py-2 text-[13px] font-semibold', gangguan ? 'bg-warning-bg text-warning' : 'bg-lavender text-primary')}>
+          {gangguan ? <CloudOff className="h-4 w-4 shrink-0" aria-hidden="true" /> : <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />}
+          {gangguan ? `Koneksi terganggu. ${jmlTunda} jawaban aman di perangkat ini dan dikirim ulang otomatis. Jangan tutup halaman ini.` : `${jmlTunda} jawaban menunggu dikirim…`}
+        </p>
+      )}
 
       <Card className="flex flex-col gap-4 p-4 min-[600px]:p-6">
         {soal.stimulus && (
@@ -101,7 +202,7 @@ function Pengerjaan({ layanan, m, onSelesai }: { layanan: LayananUjian; m: Muata
         </div>
         <Pilihan soal={soal} nilai={j} onUbah={(v) => ubah(soal, v)} />
         <div className="flex min-h-5 items-center gap-1.5 text-xs text-ink-muted" aria-live="polite">
-          {simpan[soal.soal_id] === 'menyimpan' ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Menyimpan…</> : simpan[soal.soal_id] === 'gagal' ? <span className="flex items-center gap-1.5 text-danger"><CloudOff className="h-3.5 w-3.5" aria-hidden="true" /> Belum tersimpan</span> : terjawab(j) ? <><CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" /> Tersimpan</> : null}
+          {simpan[soal.soal_id] === 'menyimpan' ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Menyimpan…</> : simpan[soal.soal_id] === 'menunggu' ? <><Clock className="h-3.5 w-3.5" aria-hidden="true" /> Tersimpan di perangkat, segera dikirim</> : simpan[soal.soal_id] === 'gagal' ? <span className="flex items-center gap-1.5 text-danger"><CloudOff className="h-3.5 w-3.5" aria-hidden="true" /> Belum tersimpan</span> : terjawab(j) ? <><CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" /> Tersimpan</> : null}
         </div>
       </Card>
 
@@ -122,8 +223,8 @@ function Pengerjaan({ layanan, m, onSelesai }: { layanan: LayananUjian; m: Muata
       <Button variant="secondary" className="self-start" onClick={() => setKonfirmasi(true)} loading={mengumpul}>Kumpulkan jawaban</Button>
 
       <ConfirmationDialog open={konfirmasi} title="Kumpulkan jawaban?" confirmLabel="Kumpulkan" onClose={() => setKonfirmasi(false)}
-        message={<>{belum > 0 ? <><b>{belum} soal belum dijawab.</b> </> : 'Semua soal sudah dijawab. '}{menyimpan ? 'Beberapa jawaban masih disimpan; tunggu sebentar. ' : ''}Setelah dikumpulkan, jawaban tidak bisa diubah.</>}
-        onConfirm={async () => { setKonfirmasi(false); await kumpul(); }} />
+        message={<>{belum > 0 ? <><b>{belum} soal belum dijawab.</b> </> : 'Semua soal sudah dijawab. '}{menyimpan || jmlTunda > 0 ? 'Jawaban yang belum terkirim akan dikirim dulu. ' : ''}Setelah dikumpulkan, jawaban tidak bisa diubah.</>}
+        onConfirm={async () => { setKonfirmasi(false); await kumpul(false); }} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { call } from './apiClient';
+import { ApiError, call } from './apiClient';
 import { idDrive } from './bankSoalExcel';
 
 /**
@@ -95,7 +95,24 @@ export interface LayananUjian {
   mulai: (id: string) => Promise<Keadaan>;
   state: (sesi_id: string) => Promise<Keadaan>;
   jawab: (sesi_id: string, soal_id: string, jawaban: Jawaban | null) => Promise<{ sisa_detik?: number }>;
+  /** Batch 28a (opsional): beberapa jawaban sekaligus. Bila ada, ExamRunner menyimpan di perangkat & mengirim berkelompok. */
+  jawabBanyak?: (sesi_id: string, jawaban: { soal_id: string; jawaban: Jawaban | null }[]) => Promise<HasilKirim>;
   kumpul: (sesi_id: string) => Promise<Keadaan>;
+}
+export interface HasilKirim { sisa_detik?: number; ditolak?: { soal_id: string; pesan: string }[] }
+
+/** tka.exam.answer_batch; bila backend belum dipasang (ACTION_NOT_FOUND), dikirim satu per satu lewat tka.exam.answer. */
+export async function tkaJawabBanyak(sesi_id: string, jawaban: { soal_id: string; jawaban: Jawaban | null }[]): Promise<HasilKirim> {
+  try { return (await call<HasilKirim>('tka.exam.answer_batch', { sesi_id, jawaban })) ?? {}; }
+  catch (e) {
+    if (!(e instanceof ApiError && e.code === 'ACTION_NOT_FOUND')) throw e;
+    const ditolak: { soal_id: string; pesan: string }[] = []; let sisa: number | undefined;
+    for (const x of jawaban) {
+      try { const r = await call<{ sisa_detik?: number }>('tka.exam.answer', { sesi_id, soal_id: x.soal_id, jawaban: x.jawaban }); if (typeof r?.sisa_detik === 'number') sisa = r.sisa_detik; }
+      catch (e2) { if (e2 instanceof ApiError && e2.code === 'VALIDATION_ERROR') ditolak.push({ soal_id: x.soal_id, pesan: e2.message }); else throw e2; }
+    }
+    return { sisa_detik: sisa, ditolak };
+  }
 }
 export const asmUjian: LayananUjian & { list: () => Promise<TugasAsm[]> } = {
   list: async () => (await call<{ items: TugasAsm[] }>('asm.exam.list'))?.items ?? [],
@@ -109,6 +126,7 @@ export const tkaUjian: LayananUjian & { list: () => Promise<PaketTka[]> } = {
   mulai: async (paket_id) => tkaKeadaan(await call<Raw>('tka.exam.start', { paket_id })),
   state: async (sesi_id) => tkaKeadaan(await call<Raw>('tka.exam.state', { sesi_id })),
   jawab: (sesi_id, soal_id, jawaban) => call('tka.exam.answer', { sesi_id, soal_id, jawaban }),
+  jawabBanyak: tkaJawabBanyak,
   kumpul: async (sesi_id) => tkaKeadaan(await call<Raw>('tka.exam.submit', { sesi_id })),
 };
 
