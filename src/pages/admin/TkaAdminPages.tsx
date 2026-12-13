@@ -12,6 +12,7 @@ import { Judul, Notice, label } from './AssessmentPages';
 import { PaketTkaForm, TulisSoalTka, useRefTka } from './TkaFormulir';
 import { eksporBankTka, ImporBankTkaDialog } from './TkaExcel';
 import { BulkActions, toggleSatu, toggleSemua } from '@/components/shared/BulkActions';
+import { massal } from '@/services/bankMassalService';
 
 /**
  * TKA – pengelolaan (TkaBankSoal.gs, TkaPaket.gs, TkaUjian.gs).
@@ -26,13 +27,17 @@ type Detail = { soal: Record<string, unknown> & { hasil_validasi?: { errors?: st
 const ST: Record<string, 'neutral' | 'info' | 'warning' | 'success' | 'danger'> = { DRAFT: 'neutral', DIVALIDASI: 'info', DITINJAU: 'warning', DISETUJUI: 'info', DITERBITKAN: 'success', DITOLAK: 'danger', ARSIP: 'neutral', DITUTUP: 'neutral', MULAI: 'warning', SELESAI: 'success', DIBATALKAN: 'neutral' };
 type AksiSoal = 'validate' | 'review' | 'approve' | 'publish' | 'reject' | 'archive';
 const LABEL: Record<AksiSoal, string> = { validate: 'Validasi otomatis', review: 'Ajukan tinjauan', approve: 'Setujui', publish: 'Terbitkan', reject: 'Tolak', archive: 'Arsipkan' };
-/** Aksi yang tersedia per status (sejalan TBS.TRANSISI & tbsValidasiAksi_). */
-export function aksiTka(status: string, admin: boolean): AksiSoal[] {
+/**
+ * Aksi yang tersedia per status (sejalan TBS.TRANSISI & tbsValidasiAksi_).
+ * superadmin: boleh langsung menerbitkan DRAFT/DIVALIDASI/DITINJAU (lewat rute aksi massal Batch 26b-2; tetap wajib lolos validasi ulang).
+ */
+export const TKA_TERBIT_LANGSUNG = ['DRAFT', 'DIVALIDASI', 'DITINJAU'];
+export function aksiTka(status: string, admin: boolean, superadmin = false): AksiSoal[] {
   const a: AksiSoal[] = [];
   if (status === 'DRAFT' || status === 'DIVALIDASI') a.push('validate');
   if (status === 'DIVALIDASI') a.push('review');
   if (admin && status === 'DITINJAU') a.push('approve');
-  if (admin && status === 'DISETUJUI') a.push('publish');
+  if ((admin && status === 'DISETUJUI') || (superadmin && TKA_TERBIT_LANGSUNG.includes(status))) a.push('publish');
   if (admin && ['DIVALIDASI', 'DITINJAU', 'DISETUJUI'].includes(status)) a.push('reject');
   if (['DRAFT', 'DIVALIDASI', 'DITERBITKAN', 'DITOLAK'].includes(status)) a.push('archive');
   return a;
@@ -44,6 +49,7 @@ export function TkaBankPage() {
   const { user } = useAuth();
   const uid = user?.user_id ?? 'anon';
   const admin = user?.role === 'SUPERADMIN' || user?.role === 'ADMIN';
+  const superadmin = user?.role === 'SUPERADMIN';
   const qc = useQueryClient();
   const [status, setStatus] = useState('');
   const [cari, setCari] = useState('');
@@ -89,7 +95,7 @@ export function TkaBankPage() {
       </div>
       {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !(q.data?.items ?? []).length ? <EmptyState title="Belum ada soal" description="Klik Tulis soal, atau gunakan Generator Soal AI." /> : (
         <>
-          <BulkActions kategori="tka" admin={admin} terpilih={[...pilih]} filter={{ status_soal: status, search: cari }} onBatal={() => setPilih(new Set())}
+          <BulkActions kategori="tka" admin={admin} superadmin={superadmin} terpilih={[...pilih]} filter={{ status_soal: status, search: cari }} onBatal={() => setPilih(new Set())}
             onSelesai={async (m) => { setNotice(m); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.list'] }); }} />
           <DataTable rows={q.data!.items} columns={kolom} rowKey={(s) => s.soal_id}
             select={{ selected: pilih, onToggle: (id) => setPilih((x) => toggleSatu(id, x)), onToggleAll: (ids) => setPilih((x) => toggleSemua(ids, x)), label: (s) => s.kode_soal }}
@@ -97,7 +103,7 @@ export function TkaBankPage() {
               <div className="flex flex-wrap justify-end gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setLihat(s.soal_id)} aria-label={`Lihat ${s.kode_soal}`}><Eye className="h-4 w-4" aria-hidden="true" /></Button>
                 {['DRAFT', 'DIVALIDASI', 'DITOLAK'].includes(s.status_soal) && <Button variant="secondary" size="sm" onClick={() => setTulis({ id: s.soal_id })} aria-label={`Ubah ${s.kode_soal}`}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>}
-                {aksiTka(s.status_soal, admin).map((a) => <Button key={a} size="sm" variant={a === 'reject' || a === 'archive' ? 'secondary' : 'primary'} onClick={() => setAksi({ s, a })} aria-label={`${LABEL[a]} ${s.kode_soal}`}>{ikon(a)} {LABEL[a]}</Button>)}
+                {aksiTka(s.status_soal, admin, superadmin).map((a) => <Button key={a} size="sm" variant={a === 'reject' || a === 'archive' ? 'secondary' : 'primary'} onClick={() => setAksi({ s, a })} aria-label={`${LABEL[a]} ${s.kode_soal}`}>{ikon(a)} {LABEL[a]}</Button>)}
               </div>
             )}
             card={(s) => <div className="flex flex-col gap-1"><div className="flex items-start justify-between gap-2"><div className="line-clamp-3 font-semibold">{s.pertanyaan_ringkas}</div><StatusBadge tone={ST[s.status_soal] ?? 'neutral'}>{label(s.status_soal)}</StatusBadge></div><div className="text-xs text-ink-muted">{s.kode_soal} · {s.mapel_id} · {s.jenjang_id}</div></div>} />
@@ -111,9 +117,18 @@ export function TkaBankPage() {
       <TulisSoalTka open={!!tulis} editId={tulis?.id} onClose={() => setTulis(null)} onSaved={async (m) => { setTulis(null); setNotice(m); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.list'] }); await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.get'] }); }} />
       <ConfirmationDialog open={!!aksi} title={aksi ? `${LABEL[aksi.a]}?` : ''} confirmLabel={aksi ? LABEL[aksi.a] : ''} tone={aksi?.a === 'reject' || aksi?.a === 'archive' ? 'danger' : undefined}
         reasonLabel={aksi?.a === 'reject' ? 'Catatan penolakan' : aksi?.a === 'review' || aksi?.a === 'approve' ? 'Catatan (opsional)' : undefined} reasonRequired={aksi?.a === 'reject'}
-        message={<>{aksi?.s.kode_soal}: {aksi?.s.pertanyaan_ringkas.slice(0, 140)}</>} onClose={() => setAksi(null)}
+        message={<>{aksi?.s.kode_soal}: {aksi?.s.pertanyaan_ringkas.slice(0, 140)}{aksi?.a === 'publish' && aksi.s.status_soal !== 'DISETUJUI' && <span className="mt-2 block text-[13px] text-ink-muted">Sebagai superadmin, soal berstatus {label(aksi.s.status_soal).toLowerCase()} ini diterbitkan langsung tanpa tahap persetujuan. Sistem tetap memeriksa ulang kisi-kisi dan kunci jawaban.</span>}</>} onClose={() => setAksi(null)}
         onConfirm={async (catatan) => {
           if (!aksi) return;
+          if (aksi.a === 'publish' && aksi.s.status_soal !== 'DISETUJUI') {
+            // Batch 26b-2: terbit langsung superadmin lewat rute aksi massal (satu soal).
+            let h;
+            try { h = await massal.proses('tka', { aksi: 'TERBITKAN', cakupan: 'TERPILIH', soal_ids: [aksi.s.soal_id] }); } catch (e) { throw new Error(errorMessage(e)); }
+            if (!h.diterbitkan) throw new Error(h.dilewati[0]?.alasan || 'Soal tidak dapat diterbitkan.');
+            setAksi(null); setNotice(`${aksi.s.kode_soal} diterbitkan.`);
+            await qc.invalidateQueries({ queryKey: [uid, 'tka.questions.list'] });
+            return;
+          }
           let r: { status_soal?: string; errors?: string[] } | undefined;
           try { r = await call(`tka.questions.${aksi.a}`, { id: aksi.s.soal_id, catatan: catatan || '' }); } catch (e) { throw new Error(errorMessage(e)); }
           const a = aksi.a; setAksi(null);

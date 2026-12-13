@@ -12,7 +12,10 @@ export type Cakupan = 'TERPILIH' | 'SEMUA';
 export interface Dilewati { alasan: string; jumlah: number }
 export interface Pratinjau { aksi: AksiMassal; cakupan: Cakupan; jumlah_cocok: number; akan_dihapus: number; akan_diarsipkan: number; akan_diterbitkan: number; dilewati: Dilewati[]; maks_per_proses: number }
 export interface HasilProses { diterbitkan: number; diarsipkan: number; dihapus: number; dilewati: Dilewati[]; sisa: number }
-export interface PermintaanMassal { aksi: AksiMassal; cakupan: Cakupan; soal_ids?: string[]; filter?: Record<string, unknown> }
+export interface PermintaanMassal { aksi: AksiMassal; cakupan: Cakupan; soal_ids?: string[]; filter?: Record<string, unknown>; sudah_ditinjau?: boolean }
+/** Alasan lewat dari backend (Batch 26b-2) untuk soal AI yang belum dinyatakan ditinjau. */
+export const ALASAN_AI = 'Buatan AI, belum dinyatakan sudah ditinjau';
+export const adaAiBelumDitinjau = (p: Pick<Pratinjau, 'dilewati'>) => p.dilewati.some((d) => d.alasan === ALASAN_AI);
 
 export const massal = {
   pratinjau: (k: BankKategori, p: PermintaanMassal) => call<Pratinjau>(`${k}.questions.bulk.preview`, { ...p }),

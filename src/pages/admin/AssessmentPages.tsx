@@ -183,7 +183,7 @@ export function QuestionBankPage() {
       </div>
       {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState title="Belum ada soal" description="Tulis soal pertama lewat tombol Tulis soal." /> : (
         <>
-          <BulkActions kategori="asm" admin={admin} terpilih={[...pilih]} filter={{ ...f, q: cari }} onBatal={() => setPilih(new Set())} onSelesai={(m) => segarkan(m)} />
+          <BulkActions kategori="asm" admin={admin} superadmin={user?.role === 'SUPERADMIN'} terpilih={[...pilih]} filter={{ ...f, q: cari }} onBatal={() => setPilih(new Set())} onSelesai={(m) => segarkan(m)} />
           <DataTable rows={hal.items} columns={kolom} rowKey={(s) => s.soal_id} actions={tindakan}
             select={{ selected: pilih, onToggle: (id) => setPilih((x) => toggleSatu(id, x)), onToggleAll: (ids) => setPilih((x) => toggleSemua(ids, x)), label: (s) => `soal ${s.pertanyaan.slice(0, 60)}` }}
             card={(s) => (
