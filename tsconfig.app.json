@@ -61,6 +61,7 @@
     "tests/tkaexcel.test.ts",
     "tests/login.test.ts",
     "tests/nis.test.ts",
-    "tests/siswaortu.test.ts"
+    "tests/siswaortu.test.ts",
+    "tests/soalkembar.test.ts"
   ]
 }
