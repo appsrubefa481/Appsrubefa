@@ -4,6 +4,7 @@ import { CircleAlert, Eye, EyeOff, Loader2, Lock, ShieldCheck, User } from 'luci
 import { LogoLembaga, useLembaga } from '@/components/shared/BrandLembaga';
 import { NAMA_SISTEM } from '@/services/lembagaService';
 import { adaGalat, cekIsianLogin, type GalatLogin } from './loginLogic';
+import { MODE_DEMO } from '@/components/shared/PitaDemo';
 
 const kolom = 'h-12 w-full rounded-xl border border-[#E4E2F0] bg-[#FBFBFE] pl-11 pr-4 text-[15px] text-[#25263A] placeholder:text-[#A3A5B8] transition-[border-color,box-shadow,background-color] duration-200 focus:border-[#8B5CF6] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#8B5CF6]/15 aria-[invalid=true]:border-[#E5484D] aria-[invalid=true]:focus:ring-[#E5484D]/15';
 
@@ -94,6 +95,7 @@ export function LoginForm({ onLogin }: { onLogin: (identifier: string, password:
 
   return (
     <form onSubmit={kirim} noValidate className="flex flex-col gap-5">
+      {MODE_DEMO && <p role="note" className="rounded-input bg-warning-bg px-3 py-2 text-[13px] font-semibold text-warning">Ini aplikasi DEMO. Masuk dengan akun demo yang diberikan admin RUBEFA.</p>}
       <KolomBerikon label="Email atau Username" ikon={<User className="h-5 w-5" />} galat={galat.identifier}>
         {(id, desc) => <input id={id} aria-describedby={desc} aria-invalid={!!galat.identifier} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Masukkan email atau username"
           value={identifier} disabled={sibuk} onChange={(e) => { setIdentifier(e.target.value); if (galat.identifier) setGalat((g) => ({ ...g, identifier: undefined })); }} className={kolom} />}
