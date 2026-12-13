@@ -159,6 +159,16 @@ export function TulisSoalTka({ open, editId, onClose, onSaved }: { open: boolean
 
 /* ================= Buat / ubah paket TKA ================= */
 type RingkasSoal = { soal_id: string; kode_soal: string; pertanyaan_ringkas: string; tingkat_kesulitan: string };
+/** Semua soal DITERBITKAN untuk jenjang & mapel (server membatasi 50 per halaman). */
+export async function soalTerbitSemua(jenjang_id: string, mapel_id: string, ambil = call): Promise<{ items: RingkasSoal[]; total: number }> {
+  const items: RingkasSoal[] = [];
+  for (let page = 1; page <= 100; page++) {
+    const r = (await ambil<{ items: RingkasSoal[]; total: number }>('tka.questions.list', { status_soal: 'DITERBITKAN', jenjang_id, mapel_id, page, limit: 50 })) ?? { items: [], total: 0 };
+    items.push(...r.items);
+    if (!r.items.length || items.length >= r.total) return { items, total: r.total };
+  }
+  return { items, total: items.length };
+}
 type DetailPaket = { paket: Record<string, unknown>; deskripsi?: string; acak_soal: boolean; acak_opsi: boolean; tampilkan_pembahasan: boolean; soal: { soal_id: string; bobot_nilai: number; kode_soal: string; pertanyaan: string }[]; akses: { tipe_akses: string; target_id: string }[] };
 const awalPaket = { nama_paket: '', jenjang_id: '', mapel_id: '', jenis_paket: 'LATIHAN', durasi_menit: '60', tanggal_mulai: '', tanggal_selesai: '', deskripsi: '', jenis_akses: 'SEMUA', acak_soal: false, acak_opsi: false, tampilkan_pembahasan: true };
 /** "2026-12-10T08:00:00.000Z" / Date string → nilai input datetime-local (WIB). */
@@ -206,11 +216,16 @@ export function PaketTkaForm({ open, editId, onClose, onSaved }: { open: boolean
     setAkses(d.akses.map((a) => ({ tipe_akses: a.tipe_akses, target_id: a.target_id })));
   }, [open, editId, det.data]);
 
+  // Semua soal terbit jenjang & mapel ini (dari semua kelas), diambil per 50 sampai habis; pencarian di perangkat.
   const bank = useQuery({
-    queryKey: [uid, 'tka.questions.list', { status_soal: 'DITERBITKAN', jenjang_id: p.jenjang_id, mapel_id: p.mapel_id, search: cari, limit: 50 }],
-    queryFn: () => call<{ items: RingkasSoal[]; total: number }>('tka.questions.list', { status_soal: 'DITERBITKAN', jenjang_id: p.jenjang_id, mapel_id: p.mapel_id, search: cari, limit: 50 }),
+    queryKey: [uid, 'tka.questions.list', 'semua-terbit', p.jenjang_id, p.mapel_id],
+    queryFn: () => soalTerbitSemua(p.jenjang_id, p.mapel_id),
     enabled: open && !!p.jenjang_id && !!p.mapel_id, retry: false,
   });
+  const tampil = useMemo(() => {
+    const c = cari.trim().toLowerCase();
+    return (bank.data?.items ?? []).filter((s) => !c || `${s.kode_soal} ${s.pertanyaan_ringkas}`.toLowerCase().includes(c));
+  }, [bank.data, cari]);
   const terbatas = p.jenis_akses === 'TERBATAS';
   const kelas = useQuery({ queryKey: [uid, 'classes.list'], queryFn: async () => { const x = await call<unknown>('classes.list'); return (Array.isArray(x) ? x : []) as { kelas_id: string; nama_kelas: string }[]; }, enabled: open && terbatas && can('KELAS'), retry: false });
   const siswa = useQuery({ queryKey: [uid, 'students.list'], queryFn: async () => { const x = await call<unknown>('students.list'); return (Array.isArray(x) ? x : []) as { siswa_id: string; nama_lengkap: string }[]; }, enabled: open && terbatas && can('SISWA'), retry: false });
@@ -266,13 +281,14 @@ export function PaketTkaForm({ open, editId, onClose, onSaved }: { open: boolean
             )}
           </fieldset>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-[13px] font-semibold">Soal terbit yang tersedia</legend>
+            <legend className="mb-1 text-[13px] font-semibold">Soal terbit yang tersedia{bank.data ? ` (${bank.data.items.length})` : ''}</legend>
+            <p className="text-xs text-ink-muted">Dari semua kelas di jenjang yang dipilih untuk mapel ini.</p>
             {!p.jenjang_id || !p.mapel_id ? <p className="text-[13px] text-ink-muted">Pilih jenjang dan mapel dulu.</p> : (
               <>
                 <Input aria-label="Cari soal terbit" placeholder="Cari pertanyaan atau kode..." value={cari} onChange={(e) => setCari(e.target.value)} />
-                {bank.isLoading ? <LoadingSkeleton rows={2} /> : !(bank.data?.items ?? []).length ? <p className="text-[13px] text-ink-muted">Tidak ada soal berstatus Terbit untuk jenjang & mapel ini.</p> : (
+                {bank.isLoading ? <LoadingSkeleton rows={2} /> : bank.isError ? <p className="text-[13px] text-danger">{errorMessage(bank.error)}</p> : !(bank.data?.items ?? []).length ? <p className="text-[13px] text-ink-muted">Tidak ada soal berstatus Terbit untuk jenjang & mapel ini.</p> : !tampil.length ? <p className="text-[13px] text-ink-muted">Tidak ada soal yang cocok dengan pencarian.</p> : (
                   <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-                    {bank.data!.items.map((s) => (
+                    {tampil.map((s) => (
                       <li key={s.soal_id}><label className="flex items-start gap-2 rounded-input px-2 py-1.5 text-[13px] hover:bg-background">
                         <input type="checkbox" className="mt-0.5" checked={dipilih.has(s.soal_id)} onChange={() => setPilih((xs) => (dipilih.has(s.soal_id) ? xs.filter((x) => x.soal_id !== s.soal_id) : [...xs, { soal_id: s.soal_id, bobot_nilai: 1, kode_soal: s.kode_soal, teks: s.pertanyaan_ringkas }]))} aria-label={`Pilih ${s.kode_soal}`} />
                         <span><b>{s.kode_soal}</b> · {s.pertanyaan_ringkas}</span>

@@ -63,6 +63,7 @@
     "tests/nis.test.ts",
     "tests/siswaortu.test.ts",
     "tests/soalkembar.test.ts",
-    "tests/antrianjawaban.test.ts"
+    "tests/antrianjawaban.test.ts",
+    "tests/soalsemuakelas.test.ts"
   ]
 }
