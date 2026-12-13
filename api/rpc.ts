@@ -57,14 +57,18 @@ export function readCookie(header: string | null, name: string): string {
   return '';
 }
 
-export function sessionCookie(token: string, maxAgeS: number, secure: boolean): string {
+/**
+ * persisten = false → cookie sesi browser (tanpa Max-Age): hilang saat browser ditutup ("Ingat saya" tidak dicentang).
+ * Masa berlaku sesi di backend tidak berubah; ini hanya mengatur berapa lama browser menyimpan cookie.
+ */
+export function sessionCookie(token: string, maxAgeS: number, secure: boolean, persisten = true): string {
   const age = Math.max(0, Math.min(Math.floor(maxAgeS) || 0, SESSION_MAX_AGE_S));
   return [
     `${COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/api',
     'HttpOnly',
     'SameSite=Strict',
-    `Max-Age=${age}`,
+    persisten || age === 0 ? `Max-Age=${age}` : '',
     secure ? 'Secure' : '',
   ]
     .filter(Boolean)
@@ -114,8 +118,10 @@ export async function handleRpc(request: Request, env: RpcEnv): Promise<Response
   const payload = body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? (body.payload as Json) : {};
 
   // Token selalu dari cookie. Token apa pun yang dikirim browser diabaikan.
-  const { token: _ignored, ...cleanPayload } = payload;
+  // "ingat_saya" hanya untuk proxy (lama simpan cookie); tidak diteruskan ke Apps Script.
+  const { token: _ignored, ingat_saya: ingatSaya, ...cleanPayload } = payload;
   void _ignored;
+  const persisten = !(action === 'auth.login' && ingatSaya === false);
   const token = readCookie(request.headers.get('cookie'), COOKIE_NAME);
   const upstreamBody = JSON.stringify({ action, token, payload: cleanPayload });
 
@@ -149,7 +155,7 @@ export async function handleRpc(request: Request, env: RpcEnv): Promise<Response
   const inner = data.data && typeof data.data === 'object' && !Array.isArray(data.data) ? (data.data as Json) : null;
 
   if (data.success === true && SET_COOKIE_ACTIONS.has(action) && inner && typeof inner.token === 'string' && inner.token) {
-    headers['Set-Cookie'] = sessionCookie(inner.token, Number(inner.expires_in) || SESSION_MAX_AGE_S, secure);
+    headers['Set-Cookie'] = sessionCookie(inner.token, Number(inner.expires_in) || SESSION_MAX_AGE_S, secure, persisten);
   } else if (action === 'logout' || CLEAR_ON_CODES.has(String(data.code || ''))) {
     headers['Set-Cookie'] = clearCookie(secure);
   }
