@@ -3,9 +3,9 @@ import { FileSpreadsheet, Upload } from 'lucide-react';
 import { Button, StatusBadge } from '@/components/ui';
 import { dialogClass, ErrorBox, useNativeDialog } from '@/components/shared/Dialogs';
 import { ApiError, errorMessage } from '@/services/apiClient';
-import { asm, type Mapel, type SoalDetail } from '@/services/assessmentService';
+import { asm, idSoalKembar, type Mapel, type SoalDetail } from '@/services/assessmentService';
 import {
-  BULK_MAKS, IMPOR_MAKS, KOLOM, LEBAR_KOLOM, muatanKirim, PETUNJUK_IMPOR, rencanaImpor, soalKeBaris, uraiLembar, type RencanaImpor,
+  BULK_MAKS, IMPOR_MAKS, KOLOM, LEBAR_KOLOM, muatanKirim, PETUNJUK_IMPOR, rencanaImpor, sidikSoal, soalKeBaris, uraiLembar, type RencanaImpor,
 } from '@/services/bankSoalExcel';
 import { bacaXlsx, tulisXlsx, unduhBlob, type LembarXlsx } from '@/utils/excel';
 
@@ -28,7 +28,9 @@ export function unduhTemplat(mapel: Mapel[]) {
   unduhBlob(tulisXlsx([{ nama: 'Soal', lebar: LEBAR_KOLOM, baris: [[...KOLOM], contoh] }, lembarPetunjuk, lembarMapel(mapel)]), 'templat-impor-bank-soal.xlsx');
 }
 
-type Hasil = { tersimpan: number; direvisi: number; versiBaru: number; gagal: { baris: number; alasan: string }[] };
+type Kembar = { baris: number; soal_id: string; b: RencanaImpor['baru'][number] };
+type Hasil = { tersimpan: number; direvisi: number; versiBaru: number; gagal: { baris: number; alasan: string }[]; kembar: Kembar[] };
+type HasilGanti = { diganti: number; versiBaru: number; tidakBerubah: number; gagal: { baris: number; alasan: string }[] };
 
 export function ImporBankSoalDialog({ open, mapel, onClose, onSelesai }: { open: boolean; mapel: Mapel[]; onClose: () => void; onSelesai: (pesan: string) => Promise<void> }) {
   const [rencana, setRencana] = useState<RencanaImpor | null>(null);
@@ -36,13 +38,15 @@ export function ImporBankSoalDialog({ open, mapel, onClose, onSelesai }: { open:
   const [galat, setGalat] = useState('');
   const [sibuk, setSibuk] = useState('');
   const [hasil, setHasil] = useState<Hasil | null>(null);
+  const [ganti, setGanti] = useState<HasilGanti | null>(null);
+  const [kembarDitangani, setKembarDitangani] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const tutup = () => { if (sibuk) return; setRencana(null); setNamaFile(''); setGalat(''); setHasil(null); onClose(); };
+  const tutup = () => { if (sibuk) return; setRencana(null); setNamaFile(''); setGalat(''); setHasil(null); setGanti(null); setKembarDitangani(false); onClose(); };
   const ref = useNativeDialog(open, tutup);
 
   async function pilih(f: File | undefined) {
     if (!f) return;
-    setGalat(''); setRencana(null); setHasil(null); setNamaFile(f.name);
+    setGalat(''); setRencana(null); setHasil(null); setGanti(null); setKembarDitangani(false); setNamaFile(f.name);
     if (!/\.xlsx$/i.test(f.name)) return setGalat('Pilih berkas Excel .xlsx (dari Excel: Simpan sebagai .xlsx; dari Google Sheets: File → Download → Microsoft Excel).');
     setSibuk('Membaca berkas…');
     try {
@@ -64,7 +68,7 @@ export function ImporBankSoalDialog({ open, mapel, onClose, onSelesai }: { open:
 
   async function proses() {
     if (!rencana) return;
-    const h: Hasil = { tersimpan: 0, direvisi: 0, versiBaru: 0, gagal: [] };
+    const h: Hasil = { tersimpan: 0, direvisi: 0, versiBaru: 0, gagal: [], kembar: [] };
     try {
       for (let i = 0; i < rencana.baru.length; i += BULK_MAKS) {
         const potong = rencana.baru.slice(i, i + BULK_MAKS);
@@ -72,7 +76,11 @@ export function ImporBankSoalDialog({ open, mapel, onClose, onSelesai }: { open:
         try {
           const r = await asm.soal.createBulk(potong.map((b) => muatanKirim(b.data!)));
           h.tersimpan += r.tersimpan.length;
-          r.ditolak.forEach((x) => h.gagal.push({ baris: potong[x.no - 1]?.baris ?? 0, alasan: x.alasan }));
+          r.ditolak.forEach((x) => {
+            const b = potong[x.no - 1], id = idSoalKembar(x);
+            if (b && id) h.kembar.push({ baris: b.baris, soal_id: id, b });
+            else h.gagal.push({ baris: b?.baris ?? 0, alasan: x.alasan });
+          });
         } catch (e) { potong.forEach((b) => h.gagal.push({ baris: b.baris, alasan: errorMessage(e) })); }
       }
       for (let i = 0; i < rencana.revisi.length; i++) {
@@ -85,7 +93,27 @@ export function ImporBankSoalDialog({ open, mapel, onClose, onSelesai }: { open:
       }
     } finally { setSibuk(''); }
     setHasil(h); setRencana(null);
-    await onSelesai(`Impor selesai: ${h.tersimpan} soal baru (draf), ${h.direvisi} soal direvisi${h.versiBaru ? ` (${h.versiBaru} menjadi versi baru karena sudah terbit)` : ''}${h.gagal.length ? `, ${h.gagal.length} baris gagal` : ''}.`);
+    await onSelesai(`Impor selesai: ${h.tersimpan} soal baru (draf), ${h.direvisi} soal direvisi${h.versiBaru ? ` (${h.versiBaru} menjadi versi baru karena sudah terbit)` : ''}${h.kembar.length ? `, ${h.kembar.length} soal sama persis dengan soal yang sudah ada` : ''}${h.gagal.length ? `, ${h.gagal.length} baris gagal` : ''}.`);
+  }
+
+  /** Soal kembar: ganti data soal lama dengan data dari Excel (kunci, pembahasan, materi, dll.). */
+  async function gantiKembar() {
+    if (!hasil) return;
+    const g: HasilGanti = { diganti: 0, versiBaru: 0, tidakBerubah: 0, gagal: [] };
+    try {
+      for (let i = 0; i < hasil.kembar.length; i++) {
+        const k = hasil.kembar[i]!;
+        setSibuk(`Mengganti data soal ${i + 1}/${hasil.kembar.length}…`);
+        try {
+          const lama = await asm.soal.get(k.soal_id);
+          if (sidikSoal(k.b.data!) === sidikSoal(lama)) { g.tidakBerubah++; continue; }
+          const r = await asm.soal.update(k.soal_id, muatanKirim(k.b.data!, lama));
+          g.diganti++; if (r?.versi_baru) g.versiBaru++;
+        } catch (e) { g.gagal.push({ baris: k.baris, alasan: errorMessage(e) }); }
+      }
+    } finally { setSibuk(''); }
+    setGanti(g); setKembarDitangani(true);
+    await onSelesai(`Ganti data: ${g.diganti} soal diganti${g.versiBaru ? ` (${g.versiBaru} menjadi versi baru karena sudah terbit)` : ''}${g.tidakBerubah ? `, ${g.tidakBerubah} sudah sama persis (dilewati)` : ''}${g.gagal.length ? `, ${g.gagal.length} gagal` : ''}.`);
   }
 
   const jml = rencana ? rencana.baru.length + rencana.revisi.length : 0;
@@ -133,6 +161,25 @@ export function ImporBankSoalDialog({ open, mapel, onClose, onSelesai }: { open:
                 <b>Impor selesai</b>
                 <span>{hasil.tersimpan} soal baru tersimpan sebagai draf · {hasil.direvisi} soal direvisi{hasil.versiBaru ? ` (${hasil.versiBaru} versi baru)` : ''}</span>
                 {!!hasil.gagal.length && <ul className="mt-1 list-disc pl-5 text-danger">{hasil.gagal.map((g, i) => <li key={i}>Baris {g.baris}: {g.alasan}</li>)}</ul>}
+              </div>
+            )}
+            {hasil && !!hasil.kembar.length && !kembarDitangani && (
+              <div role="alert" className="flex flex-col gap-2 rounded-input border border-warning/40 bg-warning-bg p-3 text-[13px]">
+                <b className="text-[14px]">{hasil.kembar.length} soal sama persis dengan soal yang sudah ada di bank</b>
+                <span>Pertanyaan dan pilihan jawabannya sama, jadi tidak disimpan sebagai soal baru. Ganti data soal lama dengan data dari Excel (kunci jawaban, pembahasan, materi, kesulitan, gambar)?</span>
+                <ul className="max-h-40 list-disc overflow-y-auto pl-5">{hasil.kembar.map((k) => <li key={k.baris}>Baris {k.baris} = soal {k.soal_id}</li>)}</ul>
+                <span className="text-ink-muted">Soal yang sudah terbit akan dibuat versi baru (draf); versi lama tetap dipakai sampai versi baru diterbitkan. Soal milik pengajar lain hanya bisa diganti oleh admin.</span>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => void gantiKembar()} disabled={!!sibuk}>Ganti data lama ({hasil.kembar.length})</Button>
+                  <Button size="sm" variant="secondary" onClick={() => setKembarDitangani(true)} disabled={!!sibuk}>Biarkan data lama</Button>
+                </div>
+              </div>
+            )}
+            {ganti && (
+              <div role="status" className="flex flex-col gap-1 rounded-input bg-success-bg p-3 text-sm text-success">
+                <b>Ganti data selesai</b>
+                <span>{ganti.diganti} soal diganti{ganti.versiBaru ? ` (${ganti.versiBaru} versi baru)` : ''}{ganti.tidakBerubah ? ` · ${ganti.tidakBerubah} sudah sama persis, dilewati` : ''}</span>
+                {!!ganti.gagal.length && <ul className="mt-1 list-disc pl-5 text-danger">{ganti.gagal.map((g, i) => <li key={i}>Baris {g.baris}: {g.alasan}</li>)}</ul>}
               </div>
             )}
           </div>

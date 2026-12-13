@@ -51,7 +51,7 @@ export const asm = {
     /** Batch 21a: soal lengkap + kunci untuk ekspor (admin semua, pengajar miliknya). */
     ekspor: (f: Record<string, unknown>) => call<{ total: number; dibatasi: boolean; soal: SoalDetail[] }>('asm.questions.export', f),
     /** Maks 50 soal per kiriman. */
-    createBulk: (soal: Record<string, unknown>[]) => call<{ jumlah_dikirim: number; tersimpan: { no: number; soal_id: string }[]; ditolak: { no: number; alasan: string }[] }>('asm.questions.create_bulk', { soal }),
+    createBulk: (soal: Record<string, unknown>[]) => call<{ jumlah_dikirim: number; tersimpan: { no: number; soal_id: string }[]; ditolak: { no: number; alasan: string; kode?: string; soal_id?: string }[] }>('asm.questions.create_bulk', { soal }),
     transisi: (aksi: 'submit_review' | 'approve' | 'reject' | 'publish' | 'archive', soal_id: string, versi: number, extra: Record<string, unknown> = {}) => call<{ status_soal: string }>(`asm.questions.${aksi}`, { soal_id, versi, ...extra }),
   },
   paket: {
@@ -83,6 +83,18 @@ export const asm = {
 /* ---------- murni ---------- */
 export interface FormOpsi { teks: string; benar: boolean }
 /** Validasi soal sejalan asmSoalValidasi_ (agar pesan muncul sebelum dikirim). */
+/** Sama dengan asmNormTeks_ backend (Batch 26b-3): abaikan huruf besar/kecil, spasi, dan tanda baca akhir kalimat;
+ *  tanda bermakna (minus, operator, pecahan, desimal) tetap dibedakan, jadi '-7' ≠ '7'. */
+export function normTeksSoal(t: string): string {
+  return t.normalize('NFKC').toLowerCase().replace(/[\u2212\u2012\u2013\u2014]/g, '-').replace(/[\s\u200B-\u200D\uFEFF]+/g, '').replace(/[.?!]+$/, '');
+}
+/** ID soal kembar dari penolakan DUPLICATE (dari kolom soal_id, atau dari pesan "... bank (ID)."). */
+export function idSoalKembar(x: { alasan: string; kode?: string; soal_id?: string }): string {
+  if (x.soal_id) return x.soal_id;
+  if (x.kode && x.kode !== 'DUPLICATE') return '';
+  const m = /sama sudah ada di bank \(([^)\s]+)\)/.exec(x.alasan);
+  return m ? m[1]! : '';
+}
 export function validasiSoal(f: { jenjang: string; mapel_id: string; materi: string; jenis_soal: string; pertanyaan: string; opsi: FormOpsi[]; pembahasan: string }): string {
   if (!(JENJANG as readonly string[]).includes(f.jenjang)) return 'Pilih jenjang.';
   if (!f.mapel_id) return 'Pilih mata pelajaran.';
@@ -96,7 +108,7 @@ export function validasiSoal(f: { jenjang: string; mapel_id: string; materi: str
     const t = f.opsi[i]!.teks.trim();
     if (!t) return `Opsi ${kode[i]} kosong.`;
     if (t.length > 500) return `Opsi ${kode[i]} maksimal 500 karakter.`;
-    const n = t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const n = normTeksSoal(t);
     if (lihat.has(n)) return `Opsi ${kode[i]} sama dengan opsi ${lihat.get(n)}.`;
     lihat.set(n, kode[i]!);
   }
