@@ -105,7 +105,7 @@ export function PackagesPage() {
         <div className="grid gap-4 min-[480px]:grid-cols-3">
           <Field label="Jenis">{(id) => <select id={id} className={sel} value={form.jenis_paket} onChange={set('jenis_paket')}>{JENIS_PAKET.map((j) => <option key={j} value={j}>{label(j)}</option>)}</select>}</Field>
           <Field label="Jenjang *">{(id) => <select id={id} className={sel} value={form.jenjang} onChange={set('jenjang')}>{JENJANG.map((j) => <option key={j} value={j}>{j}</option>)}</select>}</Field>
-          <Field label="Kelas">{(id) => <Input id={id} value={form.kelas} onChange={set('kelas')} maxLength={100} />}</Field>
+          <Field label="Kelas (keterangan)" hint="Tidak membatasi soal: soal bisa diambil dari semua kelas di jenjang yang sama.">{(id) => <Input id={id} value={form.kelas} onChange={set('kelas')} maxLength={100} placeholder="mis. 6 atau 4–6" />}</Field>
           <Field label="Mapel *">{(id) => <select id={id} className={sel} value={form.mapel_id} onChange={set('mapel_id')}><option value="">Pilih…</option>{mapel.map((m) => <option key={m.mapel_id} value={m.mapel_id}>{m.nama_mapel}</option>)}</select>}</Field>
           <Field label="Materi">{(id) => <Input id={id} value={form.materi} onChange={set('materi')} maxLength={200} />}</Field>
           <Field label="Durasi (menit) *">{(id) => <Input id={id} inputMode="numeric" value={form.durasi_menit} onChange={set('durasi_menit')} />}</Field>
@@ -130,7 +130,13 @@ export function PackagesPage() {
   );
 }
 
-/** Menyusun soal paket: pilih dari soal PUBLISHED yang sesuai mapel/jenjang; urutan bisa diatur. */
+/** Daftar kelas unik, urut angka (4, 5, 6, …); kosong ('') di akhir. */
+export function urutKelas(xs: string[]): string[] {
+  const u = [...new Set(xs.map((x) => String(x ?? '').trim()))];
+  return u.sort((a, b) => (a === '' ? 1 : b === '' ? -1 : (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b)));
+}
+
+/** Menyusun soal paket: pilih dari soal PUBLISHED dengan mapel & jenjang yang sama, dari SEMUA kelas di jenjang itu; urutan bisa diatur. */
 function SusunSoal({ paket, namaMapel, onClose, onDone }: { paket: Paket | null; namaMapel: (id: string) => string; onClose: () => void; onDone: (p: string) => void }) {
   const { user } = useAuth();
   const ref = useNativeDialog(!!paket, onClose);
@@ -138,15 +144,18 @@ function SusunSoal({ paket, namaMapel, onClose, onDone }: { paket: Paket | null;
   const bank = useQuery({ queryKey: [user?.user_id, 'asm.questions.list', 'terbit', paket?.mapel_id, paket?.jenjang], queryFn: () => asm.soal.listSemua({ status_soal: 'PUBLISHED', mapel_id: paket!.mapel_id, jenjang: paket!.jenjang }), enabled: !!paket, retry: false });
   const [pilih, setPilih] = useState<{ soal_id: string; pertanyaan: string; bobot: number }[] | null>(null);
   const [cari, setCari] = useState('');
+  const [kls, setKls] = useState('');
+  const [batas, setBatas] = useState(100);
   const [galat, setGalat] = useState('');
   const [simpan, setSimpan] = useState(false);
   const kunci = paket?.paket_id ?? '';
   const [untuk, setUntuk] = useState('');
   if (paket && det.data && untuk !== kunci) { setUntuk(kunci); setPilih(det.data.soal.map((s) => ({ soal_id: s.soal_id, pertanyaan: s.pertanyaan, bobot: s.bobot || 1 }))); }
-  if (!paket && untuk) { setUntuk(''); setPilih(null); setCari(''); setGalat(''); }
+  if (!paket && untuk) { setUntuk(''); setPilih(null); setCari(''); setKls(''); setBatas(100); setGalat(''); }
   const daftar = pilih ?? [];
   const ids = new Set(daftar.map((x) => x.soal_id));
-  const tersedia = (bank.data?.soal ?? []).filter((s) => !ids.has(s.soal_id) && (!cari || `${s.pertanyaan} ${s.materi}`.toLowerCase().includes(cari.toLowerCase())));
+  const daftarKelas = urutKelas((bank.data?.soal ?? []).map((s) => s.kelas));
+  const tersedia = (bank.data?.soal ?? []).filter((s) => !ids.has(s.soal_id) && (!kls || (kls === '-' ? !s.kelas : s.kelas === kls)) && (!cari || `${s.pertanyaan} ${s.materi}`.toLowerCase().includes(cari.toLowerCase())));
   const pindah = (i: number, d: number) => setPilih((x) => { const n = [...(x ?? [])]; const j = i + d; if (j < 0 || j >= n.length) return n; [n[i], n[j]] = [n[j]!, n[i]!]; return n; });
   const beda = paket?.metode_bobot === 'BEDA';
   return (
@@ -172,17 +181,27 @@ function SusunSoal({ paket, namaMapel, onClose, onDone }: { paket: Paket | null;
               )}
             </section>
             <section className="flex min-w-0 flex-col gap-2">
-              <h3 className="text-sm font-bold">Soal terbit tersedia</h3>
-              <Input aria-label="Cari soal tersedia" placeholder="Cari pertanyaan atau materi..." value={cari} onChange={(e) => setCari(e.target.value)} />
+              <h3 className="text-sm font-bold">Soal terbit tersedia ({tersedia.length})</h3>
+              <p className="text-xs text-ink-muted">Dari semua kelas jenjang {paket.jenjang} untuk mapel ini. Kelas pada paket hanya keterangan, tidak membatasi soal.</p>
+              <div className="flex flex-wrap gap-2">
+                <div className="min-w-40 flex-1"><Input aria-label="Cari soal tersedia" placeholder="Cari pertanyaan atau materi..." value={cari} onChange={(e) => { setCari(e.target.value); setBatas(100); }} /></div>
+                <select aria-label="Saring kelas" className="h-12 rounded-input border border-line-strong bg-surface px-3 text-[14px]" value={kls} onChange={(e) => { setKls(e.target.value); setBatas(100); }}>
+                  <option value="">Semua kelas ({paket.jenjang})</option>
+                  {daftarKelas.map((k) => <option key={k} value={k || '-'}>{k ? `Kelas ${k}` : 'Tanpa kelas'}</option>)}
+                </select>
+              </div>
               {bank.isLoading ? <LoadingSkeleton rows={3} /> : bank.isError ? <ErrorBox message={errorMessage(bank.error)} /> : !tersedia.length ? <p className="text-sm text-ink-muted">Tidak ada soal terbit lain untuk mapel dan jenjang ini.</p> : (
                 <ul className="flex flex-col gap-1.5">
-                  {tersedia.slice(0, 100).map((s) => (
+                  {tersedia.slice(0, batas).map((s) => (
                     <li key={s.soal_id} className="flex items-start gap-2 rounded-input border border-line p-2 text-[13px]">
-                      <span className="flex-1"><span className="line-clamp-2">{s.pertanyaan}</span><span className="text-xs text-ink-muted">{s.materi} · {s.jenis_soal === 'MCMA' ? 'PG kompleks' : 'PG'} · {label(s.tingkat_kesulitan)}</span></span>
+                      <span className="flex-1"><span className="line-clamp-2">{s.pertanyaan}</span><span className="text-xs text-ink-muted">{s.kelas ? `Kelas ${s.kelas} · ` : ''}{s.materi} · {s.jenis_soal === 'MCMA' ? 'PG kompleks' : 'PG'} · {label(s.tingkat_kesulitan)}</span></span>
                       <Button size="sm" variant="secondary" disabled={daftar.length >= paket.maks_soal} onClick={() => setPilih((x) => [...(x ?? []), { soal_id: s.soal_id, pertanyaan: s.pertanyaan, bobot: 1 }])} aria-label={`Tambahkan soal ${s.soal_id}`}><Plus className="h-4 w-4" aria-hidden="true" /></Button>
                     </li>
                   ))}
                 </ul>
+              )}
+              {tersedia.length > batas && (
+                <Button variant="secondary" size="sm" className="self-start" onClick={() => setBatas((b) => b + 100)}>Tampilkan 100 soal lagi (sisa {tersedia.length - batas})</Button>
               )}
             </section>
           </div>
