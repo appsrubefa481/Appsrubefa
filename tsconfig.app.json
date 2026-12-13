@@ -62,6 +62,7 @@
     "tests/login.test.ts",
     "tests/nis.test.ts",
     "tests/siswaortu.test.ts",
-    "tests/soalkembar.test.ts"
+    "tests/soalkembar.test.ts",
+    "tests/antrianjawaban.test.ts"
   ]
 }
