@@ -4,7 +4,7 @@ import { call } from './apiClient';
  * Pendaftaran siswa baru (PendaftaranSiswa.gs, Batch 25a).
  *  Publik: psb.form {} → { lembaga, program[], jenjang[], hubungan[], maks_program } · psb.submit { data } → { kode_pendaftaran }
  *  Admin (SUPERADMIN/ADMIN): psb.list { status } · psb.get { id } → { pendaftaran, ortu_cocok[], kelas[] }
- *    psb.approve { id, orang_tua_id?, kelas?: string[], nomor_induk?, buat_akun_siswa?, buat_akun_ortu? } → { siswa_id, orang_tua_id, kelas_ids, akun[] (password_awal sekali tampil) }
+ *    psb.approve { id, orang_tua_id?, kelas?: string[], nomor_induk?, buat_akun_siswa?, buat_akun_ortu? } → { siswa_id, nomor_induk (Batch 25b, otomatis), orang_tua_id, kelas_ids, akun[] (password_awal sekali tampil) }
  *    psb.reject { id, alasan ≥ 5 }
  */
 export type ProgramPsb = { program_id: string; nama_program: string; kategori_program: string; deskripsi: string; jenjang_target: string };
@@ -26,7 +26,7 @@ export const psbService = {
   list: (status: string) => call<{ items: Pendaftaran[]; total: number }>('psb.list', { status }),
   get: (id: string) => call<{ pendaftaran: Pendaftaran; ortu_cocok: OrtuCocok[]; kelas: KelasPsb[] }>('psb.get', { id }),
   approve: (d: { id: string; orang_tua_id?: string; kelas?: string[]; nomor_induk?: string; buat_akun_siswa: boolean; buat_akun_ortu: boolean }) =>
-    call<{ siswa_id: string; orang_tua_id: string; kelas_ids: string[]; akun: AkunBaru[] }>('psb.approve', d),
+    call<{ siswa_id: string; nomor_induk?: string; orang_tua_id: string; kelas_ids: string[]; akun: AkunBaru[] }>('psb.approve', d),
   reject: (id: string, alasan: string) => call('psb.reject', { id, alasan }),
 };
 

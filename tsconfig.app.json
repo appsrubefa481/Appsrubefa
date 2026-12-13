@@ -59,6 +59,7 @@
     "tests/navasm.test.ts",
     "tests/massal.test.ts",
     "tests/tkaexcel.test.ts",
-    "tests/login.test.ts"
+    "tests/login.test.ts",
+    "tests/nis.test.ts"
   ]
 }

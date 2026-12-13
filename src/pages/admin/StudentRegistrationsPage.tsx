@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Eye, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button, Field, Input, StatusBadge } from '@/components/ui';
+import { Button, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, ErrorBox, dialogClass, useNativeDialog } from '@/components/shared/Dialogs';
 import { DataTable, FilterSelect, type Column } from '@/components/tables/ListTools';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
@@ -67,7 +67,6 @@ function ProsesPendaftaran({ p, onClose, onDone }: { p: Pendaftaran | null; onCl
   const det = useQuery({ queryKey: [user?.user_id, 'psb.get', id], queryFn: () => psbService.get(id), enabled: !!p, retry: false });
   const [ortu, setOrtu] = useState('');
   const [kelas, setKelas] = useState<string[]>([]);
-  const [induk, setInduk] = useState('');
   const [akunSiswa, setAkunSiswa] = useState(true);
   const [akunOrtu, setAkunOrtu] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -75,7 +74,7 @@ function ProsesPendaftaran({ p, onClose, onDone }: { p: Pendaftaran | null; onCl
   const [hasil, setHasil] = useState<AkunBaru[] | null>(null);
   const [tolak, setTolak] = useState(false);
   const [aktif, setAktif] = useState('');
-  if (p && aktif !== p.pendaftaran_id) { setAktif(p.pendaftaran_id); setOrtu(''); setKelas([]); setInduk(''); setAkunSiswa(true); setAkunOrtu(true); setGalat(''); setHasil(null); }
+  if (p && aktif !== p.pendaftaran_id) { setAktif(p.pendaftaran_id); setOrtu(''); setKelas([]); setAkunSiswa(true); setAkunOrtu(true); setGalat(''); setHasil(null); }
   if (!p && aktif) setAktif('');
   const d = det.data?.pendaftaran ?? p;
   const menunggu = d?.status_pendaftaran === 'MENUNGGU';
@@ -87,9 +86,9 @@ function ProsesPendaftaran({ p, onClose, onDone }: { p: Pendaftaran | null; onCl
     if (!p) return;
     setBusy(true); setGalat('');
     try {
-      const r = await psbService.approve({ id: p.pendaftaran_id, orang_tua_id: ortu || undefined, kelas, nomor_induk: induk.trim() || undefined, buat_akun_siswa: akunSiswa, buat_akun_ortu: akunOrtu });
+      const r = await psbService.approve({ id: p.pendaftaran_id, orang_tua_id: ortu || undefined, kelas, buat_akun_siswa: akunSiswa, buat_akun_ortu: akunOrtu });
       setHasil(r?.akun ?? []);
-      await onDone(`Pendaftaran ${p.kode_pendaftaran} disetujui: data siswa, orang tua${(r?.kelas_ids ?? []).length ? ', kelas' : ''}${(r?.akun ?? []).length ? ', dan akun' : ''} sudah dibuat.`);
+      await onDone(`Pendaftaran ${p.kode_pendaftaran} disetujui${r?.nomor_induk ? ` (nomor induk ${r.nomor_induk})` : ''}: data siswa, orang tua${(r?.kelas_ids ?? []).length ? ', kelas' : ''}${(r?.akun ?? []).length ? ', dan akun' : ''} sudah dibuat.`);
     } catch (e) { setGalat(errorMessage(e)); }
     finally { setBusy(false); }
   }
@@ -147,7 +146,7 @@ function ProsesPendaftaran({ p, onClose, onDone }: { p: Pendaftaran | null; onCl
                 {menunggu && (det.isLoading ? <LoadingSkeleton rows={3} /> : det.isError ? <ErrorBox message={errorMessage(det.error)} /> : (
                   <section className="flex flex-col gap-3 rounded-card border border-line p-4">
                     <h3 className="font-bold">Persetujuan</h3>
-                    <Field label="Nomor induk siswa (opsional)">{(fid) => <Input id={fid} value={induk} maxLength={30} onChange={(e) => setInduk(e.target.value)} />}</Field>
+                    <p className="rounded-input bg-primary/5 px-3 py-2 text-[13px]"><b>Nomor induk dibuat otomatis</b> saat disetujui: tahun masuk + bulan masuk + nomor urut (mis. 202612001).</p>
                     <fieldset className="flex flex-col gap-1.5"><legend className="mb-1 text-[13px] font-semibold">Data orang tua</legend>
                       <label className="flex items-center gap-2"><input type="radio" name="ortu" checked={!ortu} onChange={() => setOrtu('')} /> Buat data orang tua baru</label>
                       {(det.data?.ortu_cocok ?? []).map((o) => <label key={o.orang_tua_id} className="flex items-center gap-2"><input type="radio" name="ortu" checked={ortu === o.orang_tua_id} onChange={() => setOrtu(o.orang_tua_id)} /> Pakai data lama: {o.nama_lengkap} · {o.no_whatsapp || o.email}{o.login_user_id ? ' (sudah punya akun)' : ''}</label>)}

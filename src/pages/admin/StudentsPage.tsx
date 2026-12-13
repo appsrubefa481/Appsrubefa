@@ -6,7 +6,7 @@ import { Button, Field, Input, StatusBadge } from '@/components/ui';
 import { ConfirmationDialog, FormModal } from '@/components/shared/Dialogs';
 import { DataTable, FilterSelect, Pagination, SearchBar, type Column } from '@/components/tables/ListTools';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
-import { studentCrud, SISWA_FIELDS, type SiswaInput } from '@/services/studentService';
+import { studentCrud, SISWA_FIELDS, type SiswaInput, artiNomorInduk } from '@/services/studentService';
 import { errorMessage } from '@/services/apiClient';
 import { cocokCari, halaman, perubahan } from '@/utils/list';
 import { bagianTanggal } from '@/utils/dates';
@@ -102,7 +102,7 @@ export function StudentsPage() {
     try {
       const r = await studentCrud.create(dataKirim(form, 'tambah'));
       setTambahBuka(false);
-      await segarkan(`Siswa ${r.nama_lengkap} berhasil ditambahkan.`);
+      await segarkan(`Siswa ${r.nama_lengkap} berhasil ditambahkan${r.nomor_induk ? ` dengan nomor induk ${r.nomor_induk}` : ''}.`);
     } catch (e) {
       throw new Error(errorMessage(e));
     }
@@ -158,7 +158,16 @@ export function StudentsPage() {
     <>
       <Field label="Nama lengkap *">{(id) => <Input id={id} value={form.nama_lengkap} onChange={set('nama_lengkap')} maxLength={100} autoComplete="off" />}</Field>
       <div className="grid gap-4 min-[480px]:grid-cols-2">
-        <Field label="Nomor induk" hint="Harus unik bila diisi.">{(id, d) => <Input id={id} aria-describedby={d} value={form.nomor_induk} onChange={set('nomor_induk')} autoComplete="off" />}</Field>
+        {edit ? (
+          <Field label="Nomor induk" hint={form.nomor_induk ? `Dibuat otomatis (${artiNomorInduk(form.nomor_induk) || 'nomor lama'}); tidak dapat diubah.` : 'Belum ada. Admin sistem dapat mengisinya otomatis.'}>
+            {(id, d) => <Input id={id} aria-describedby={d} value={form.nomor_induk || '-'} readOnly className="bg-background text-ink-muted" />}
+          </Field>
+        ) : (
+          <div className="flex flex-col gap-1 rounded-input bg-primary/5 px-3.5 py-2.5 text-[13px]">
+            <span className="font-semibold">Nomor induk dibuat otomatis</span>
+            <span className="text-ink-muted">Tahun masuk + bulan masuk + nomor urut, mis. 202612001.</span>
+          </div>
+        )}
         <Field label="Jenis kelamin">
           {(id) => (
             <select id={id} value={form.jenis_kelamin} onChange={set('jenis_kelamin')} className="h-12 rounded-input border border-line-strong bg-surface px-3 text-[15px]">
