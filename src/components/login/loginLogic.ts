@@ -6,6 +6,8 @@
 /** Aset resmi. Taruh file asli di public/assets/ dengan nama ini; bila belum ada, area maskot dikosongkan (tidak diganti gambar lain). */
 export const ASET_LOGIN = {
   maskot: '/assets/rubefa-mascot.png',
+  /** Salinan WebP lossless (piksel identik dengan PNG asli, ±35% lebih kecil); PNG tetap cadangan. */
+  maskotWebp: '/assets/rubefa-mascot.webp',
 } as const;
 
 export interface GalatLogin { identifier?: string; password?: string }
