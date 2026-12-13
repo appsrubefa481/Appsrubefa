@@ -34,6 +34,16 @@ export const asm = {
   materi: async (f: Record<string, string> = {}) => (await call<Materi[]>('asm.materi.list', f)) ?? [],
   soal: {
     list: async (f: Record<string, unknown>) => (await call<{ total: number; soal: SoalRingkas[] }>('asm.questions.list', { limit: 200, ...f })) ?? { total: 0, soal: [] },
+    /** Semua soal sesuai filter: mengambil per 200 (batas server) sampai total tercapai. */
+    listSemua: async (f: Record<string, unknown>) => {
+      const semua: SoalRingkas[] = [];
+      for (let h = 1; h <= 50; h++) {
+        const r = (await call<{ total: number; soal: SoalRingkas[] }>('asm.questions.list', { ...f, limit: 200, halaman: h })) ?? { total: 0, soal: [] };
+        semua.push(...r.soal);
+        if (!r.soal.length || semua.length >= r.total) return { total: r.total, soal: semua };
+      }
+      return { total: semua.length, soal: semua };
+    },
     get: (soal_id: string, versi?: number) => call<SoalDetail>('asm.questions.get', versi ? { soal_id, versi } : { soal_id }),
     create: (d: Record<string, unknown>) => call<{ soal_id: string }>('asm.questions.create', d),
     update: (soal_id: string, d: Record<string, unknown>) => call<{ versi_baru: boolean }>('asm.questions.update', { soal_id, ...d }),

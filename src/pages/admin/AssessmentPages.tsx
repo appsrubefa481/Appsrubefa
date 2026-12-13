@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, BadgeCheck, CheckCircle2, Copy, Download, Eye, FileUp, ImageIcon, Pencil, Plus, Send, Trash2, Undo2, Upload } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Card, Field, Input, StatusBadge } from '@/components/ui';
@@ -9,7 +9,6 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/Sta
 import { errorMessage } from '@/services/apiClient';
 import { JENJANG, KESULITAN, STATUS_SOAL, aksiSoal, asm, validasiSoal, type FormOpsi, type SoalRingkas } from '@/services/assessmentService';
 import { formatTanggal } from '@/utils/format';
-import { halaman } from '@/utils/list';
 import { BulkActions, toggleSatu, toggleSemua } from '@/components/shared/BulkActions';
 import { Link } from 'react-router-dom';
 import { GambarSoal } from '@/components/shared/GambarSoal';
@@ -77,6 +76,7 @@ export function AssessmentDashboardPage() {
 /* ================= Bank Soal ================= */
 type FormSoal = { jenjang: string; kelas: string; mapel_id: string; materi: string; submateri: string; jenis_soal: string; tingkat_kesulitan: string; pertanyaan: string; opsi: FormOpsi[]; pembahasan: string };
 const SOAL_KOSONG: FormSoal = { jenjang: 'SD', kelas: '', mapel_id: '', materi: '', submateri: '', jenis_soal: 'PG', tingkat_kesulitan: 'SEDANG', pertanyaan: '', opsi: [{ teks: '', benar: true }, { teks: '', benar: false }, { teks: '', benar: false }, { teks: '', benar: false }], pembahasan: '' };
+const PER_HAL = 20;
 const LABEL_AKSI: Record<string, string> = { submit_review: 'Ajukan tinjauan', approve: 'Setujui', reject: 'Kembalikan ke draf', publish: 'Terbitkan', archive: 'Arsipkan' };
 
 export function QuestionBankPage() {
@@ -91,11 +91,15 @@ export function QuestionBankPage() {
   const [mp, setMp] = useState('');
   const [milik, setMilik] = useState(!admin);
   const [page, setPage] = useState(1);
+  // Pencarian dikirim ke server setelah berhenti mengetik 0,4 detik.
+  const [cariServer, setCariServer] = useState('');
+  useEffect(() => { const t = setTimeout(() => setCariServer(cari.trim()), 400); return () => clearTimeout(t); }, [cari]);
   const f = { status_soal: status, jenjang, mapel_id: mp, milik_saya: milik, termasuk_arsip: status === 'ARCHIVED' };
-  const q = useQuery({ queryKey: [uid, 'asm.questions.list', f], queryFn: () => asm.soal.list(f) });
+  // Halaman diambil dari server (20 per halaman) agar jumlah di judul dan tabel selalu sama.
+  const q = useQuery({ queryKey: [uid, 'asm.questions.list', f, cariServer, page], queryFn: () => asm.soal.list({ ...f, q: cariServer, halaman: page, limit: PER_HAL }), placeholderData: keepPreviousData });
   // Batch 26b: pilihan soal untuk aksi massal; dikosongkan saat filter berubah.
   const [pilih, setPilih] = useState<Set<string>>(new Set());
-  const kunciFilter = JSON.stringify([f, cari]);
+  const kunciFilter = JSON.stringify([f, cariServer]);
   useEffect(() => { setPilih(new Set()); }, [kunciFilter]);
   const [form, setForm] = useState<FormSoal>(SOAL_KOSONG);
   const [edit, setEdit] = useState<{ soal_id: string; status: string; gambar: string } | null>(null);
@@ -108,8 +112,10 @@ export function QuestionBankPage() {
   const [notice, setNotice] = useState('');
   const [galat, setGalat] = useState('');
   const segarkan = async (p: string) => { setNotice(p); setGalat(''); await Promise.all(['asm.questions.list', 'asm.dashboard'].map((k) => qc.invalidateQueries({ queryKey: [uid, k] }))); };
-  const rows = useMemo(() => (q.data?.soal ?? []).filter((s) => !cari || `${s.pertanyaan} ${s.materi} ${s.submateri}`.toLowerCase().includes(cari.toLowerCase())), [q.data, cari]);
-  const hal = halaman(rows, page, 20);
+  const rows = q.data?.soal ?? [];
+  const total = q.data?.total ?? 0;
+  const hal = { items: rows, page, pageCount: Math.max(1, Math.ceil(total / PER_HAL)) };
+  useEffect(() => { if (q.data && page > hal.pageCount) setPage(hal.pageCount); }, [q.data, page, hal.pageCount]);
   const set = (k: keyof FormSoal) => (e: { target: { value: string } }) => setForm((x) => {
     const n = { ...x, [k]: e.target.value };
     if (k === 'jenis_soal' && e.target.value === 'PG') { const i = Math.max(0, x.opsi.findIndex((o) => o.benar)); n.opsi = x.opsi.map((o, j) => ({ ...o, benar: j === i })); }
@@ -181,9 +187,9 @@ export function QuestionBankPage() {
         <FilterSelect label="Mapel" value={mp} onChange={(v) => { setMp(v); setPage(1); }} options={[{ value: '', label: 'Semua' }, ...mapel.map((m) => ({ value: m.mapel_id, label: m.nama_mapel }))]} />
         <label className="flex h-12 items-center gap-2 rounded-input border border-line-strong bg-surface px-3 text-[13px]"><input type="checkbox" checked={milik} onChange={(e) => { setMilik(e.target.checked); setPage(1); }} /> Soal saya saja</label>
       </div>
-      {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !rows.length ? <EmptyState title="Belum ada soal" description="Tulis soal pertama lewat tombol Tulis soal." /> : (
+      {q.isLoading ? <LoadingSkeleton rows={5} /> : q.isError ? <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} /> : !rows.length ? (cariServer || status || jenjang || mp || milik ? <EmptyState title="Tidak ada soal yang cocok" description="Ubah kata kunci atau filter." /> : <EmptyState title="Belum ada soal" description="Tulis soal pertama lewat tombol Tulis soal." />) : (
         <>
-          <BulkActions kategori="asm" admin={admin} superadmin={user?.role === 'SUPERADMIN'} terpilih={[...pilih]} filter={{ ...f, q: cari }} onBatal={() => setPilih(new Set())} onSelesai={(m) => segarkan(m)} />
+          <BulkActions kategori="asm" admin={admin} superadmin={user?.role === 'SUPERADMIN'} terpilih={[...pilih]} filter={{ ...f, q: cariServer }} onBatal={() => setPilih(new Set())} onSelesai={(m) => segarkan(m)} />
           <DataTable rows={hal.items} columns={kolom} rowKey={(s) => s.soal_id} actions={tindakan}
             select={{ selected: pilih, onToggle: (id) => setPilih((x) => toggleSatu(id, x)), onToggleAll: (ids) => setPilih((x) => toggleSemua(ids, x)), label: (s) => `soal ${s.pertanyaan.slice(0, 60)}` }}
             card={(s) => (
@@ -192,7 +198,7 @@ export function QuestionBankPage() {
                 <div className="text-xs text-ink-muted">{namaMapel(s.mapel_id)} · {s.jenjang} · {s.materi} · {s.jenis_soal === 'MCMA' ? 'PG kompleks' : 'PG'} · {label(s.tingkat_kesulitan)}</div>
               </div>
             )} />
-          <Pagination page={hal.page} pageCount={hal.pageCount} total={rows.length} onPage={setPage} />
+          <Pagination page={hal.page} pageCount={hal.pageCount} total={total} onPage={setPage} />
         </>
       )}
       <p className="text-xs text-ink-muted">Ekspor Excel mengambil soal sesuai filter (pengajar: soal sendiri). Impor Excel menambah soal baru atau merevisi soal hasil ekspor. Alur: Draf → Ajukan tinjauan → Disetujui admin → Terbit. Hanya soal terbit yang bisa masuk paket. Mengubah soal terbit membuat versi baru; hasil ujian lama tidak berubah.</p>

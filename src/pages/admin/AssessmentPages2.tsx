@@ -135,7 +135,7 @@ function SusunSoal({ paket, namaMapel, onClose, onDone }: { paket: Paket | null;
   const { user } = useAuth();
   const ref = useNativeDialog(!!paket, onClose);
   const det = useQuery({ queryKey: [user?.user_id, 'asm.packages.get', paket?.paket_id], queryFn: () => asm.paket.get(paket!.paket_id), enabled: !!paket, retry: false });
-  const bank = useQuery({ queryKey: [user?.user_id, 'asm.questions.list', 'terbit', paket?.mapel_id, paket?.jenjang], queryFn: () => asm.soal.list({ status_soal: 'PUBLISHED', mapel_id: paket!.mapel_id, jenjang: paket!.jenjang }), enabled: !!paket, retry: false });
+  const bank = useQuery({ queryKey: [user?.user_id, 'asm.questions.list', 'terbit', paket?.mapel_id, paket?.jenjang], queryFn: () => asm.soal.listSemua({ status_soal: 'PUBLISHED', mapel_id: paket!.mapel_id, jenjang: paket!.jenjang }), enabled: !!paket, retry: false });
   const [pilih, setPilih] = useState<{ soal_id: string; pertanyaan: string; bobot: number }[] | null>(null);
   const [cari, setCari] = useState('');
   const [galat, setGalat] = useState('');
