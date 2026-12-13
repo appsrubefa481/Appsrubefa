@@ -7,6 +7,7 @@ import { Icon } from '@/components/shared/Icon';
 import { cn } from '@/lib/cn';
 import { inisial, ROLE_LABEL } from '@/utils/format';
 import { BrandLembaga } from '@/components/shared/BrandLembaga';
+import { PitaDemo } from '@/components/shared/PitaDemo';
 
 /** Layout peran pengelola: sidebar permanen (>=1200px), sidebar ringkas (tablet), drawer (mobile). */
 export function StaffLayout() {
@@ -59,6 +60,7 @@ export function StaffLayout() {
             )}
           </div>
         </header>
+        <PitaDemo />
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 tablet:px-8">
           <Outlet />
         </main>

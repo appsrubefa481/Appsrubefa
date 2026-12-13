@@ -3,6 +3,7 @@ import { CalendarDays, House, Receipt, User } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/cn';
 import { BrandLembaga } from '@/components/shared/BrandLembaga';
+import { PitaDemo } from '@/components/shared/PitaDemo';
 
 /**
  * Layout portal ORANG_TUA dan SISWA (referensi desain mobile).
@@ -19,6 +20,7 @@ export function PortalLayout() {
 
   return (
     <div className="min-h-full bg-background">
+      <PitaDemo />
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-[720px] items-center px-4"><BrandLembaga ukuranLogo={34} /></div>
       </header>
