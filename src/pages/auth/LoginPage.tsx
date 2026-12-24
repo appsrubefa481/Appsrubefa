@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { errorMessage } from '@/services/apiClient';
 import { BrandingPanel } from '@/components/login/BrandingPanel';
 import { LoginCard, TautanDaftar } from '@/components/login/LoginCard';
+import { TombolInstal } from '@/components/shared/TombolInstal';
 import { tujuanSetelahLogin } from '@/components/login/loginLogic';
 
 /**
@@ -36,6 +37,7 @@ export function LoginPage() {
         catch (e) { throw new Error(errorMessage(e)); }
         navigate(tujuan, { replace: true });
       }} />
+      <TombolInstal gaya="kartu" />
       <TautanDaftar />
     </LoginLayout>
   );

@@ -57,6 +57,11 @@ npm run build       # build produksi ke dist/
 3. Deploy. Setiap pull request otomatis mendapat Preview Deployment.
 4. Batas waktu fungsi proxy 60 detik (`vercel.json`). Disarankan mengatur region fungsi ke Singapura (`sin1`) di Settings → Functions agar lebih dekat ke pengguna.
 
+## Aplikasi di HP (PWA, Tahap 30a)
+- Nama, warna, dan ikon aplikasi: `public/manifest.webmanifest` dan `public/icons/`.
+- `public/sw.js` hanya menyimpan halaman "Tidak ada internet". Data dan panggilan `/api` tidak pernah disimpan di perangkat.
+- Tombol "Pasang aplikasi": `src/components/shared/TombolInstal.tsx` (halaman login dan menu samping pengelola).
+
 ## Sumber data dashboard (Tahap 3b)
 
 | Role | Action yang dipanggil |
