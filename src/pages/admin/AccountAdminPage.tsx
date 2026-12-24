@@ -8,6 +8,7 @@ import { DataTable, FilterSelect, Pagination, SearchBar, type Column } from '@/c
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/States';
 import { AkunBaruDialog } from '@/components/shared/AkunBaruDialog';
 import { ApiError, call, errorMessage } from '@/services/apiClient';
+import { daftarPendaftaranAkun, type DaftarAkun as Daftar } from '@/services/pendaftaranAkunService';
 import { studentCrud } from '@/services/studentService';
 import { parentCrud, type DataAkun } from '@/services/parentService';
 import { teacherCrud } from '@/services/teacherService';
@@ -26,7 +27,6 @@ const label = (s: unknown) => String(s ?? '-').replace(/_/g, ' ');
 export const ROLE_SETUJU = ['ADMIN', 'ADMIN_KEUANGAN', 'PENGAJAR', 'ORANG_TUA', 'SISWA'] as const;
 const ROLE_SEMUA = ['SUPERADMIN', ...ROLE_SETUJU];
 const sel = 'h-12 w-full rounded-input border border-line-strong bg-surface px-3 text-[15px]';
-type Daftar = { pendaftaran_id: string; tanggal_daftar?: unknown; nama_lengkap: string; email?: string; username?: string; no_whatsapp?: string; role_diminta?: string; keterangan?: string; status_pendaftaran?: string; alasan_tolak?: string; user_id_dibuat?: string; tanggal_putus?: unknown };
 type Pengguna = { user_id: string; nama_lengkap: string; email: string; username: string; no_whatsapp?: string; role: string; terkait_id: string; status_akun: string; wajib_ganti_password: boolean; terkunci: boolean; login_terakhir: string };
 const ST_TONE: Record<string, 'warning' | 'success' | 'danger' | 'neutral'> = { MENUNGGU: 'warning', DISETUJUI: 'success', DITOLAK: 'danger' };
 
@@ -60,7 +60,7 @@ function Pendaftaran() {
   const uid = user?.user_id ?? 'anon';
   const qc = useQueryClient();
   const [status, setStatus] = useState('MENUNGGU');
-  const q = useQuery({ queryKey: [uid, 'auth.registrations.list', status], queryFn: async () => { const d = await call<{ items: Daftar[] }>('auth.registrations.list', { status }); return [...(d?.items ?? [])].reverse(); } });
+  const q = useQuery({ queryKey: [uid, 'auth.registrations.list', status], queryFn: () => daftarPendaftaranAkun(status) });
   const [setuju, setSetuju] = useState<Daftar | null>(null);
   const [tolak, setTolak] = useState<Daftar | null>(null);
   const [role, setRole] = useState('');

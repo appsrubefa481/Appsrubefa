@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Bell, ChevronDown, LogOut, Menu, Search, UserRound, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Search, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { visibleStaffNav, type NavGroup } from '@/config/navigation';
 import { Icon } from '@/components/shared/Icon';
@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { inisial, ROLE_LABEL } from '@/utils/format';
 import { BrandLembaga } from '@/components/shared/BrandLembaga';
 import { TombolInstal } from '@/components/shared/TombolInstal';
+import { LoncengNotifikasi } from './LoncengNotifikasi';
 import { PitaDemo } from '@/components/shared/PitaDemo';
 
 /** Layout peran pengelola: sidebar permanen (>=1200px), sidebar ringkas (tablet), drawer (mobile). */
@@ -45,9 +46,7 @@ export function StaffLayout() {
             <input aria-label="Cari" placeholder="Cari menu..." className="flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-soft" />
           </label>
           <div className="ml-auto flex items-center gap-3">
-            <button className="flex h-11 w-11 items-center justify-center rounded-button border border-line bg-surface text-ink" aria-label="Notifikasi (belum tersedia)" title="Notifikasi belum tersedia di backend" disabled>
-              <Bell className="h-5 w-5" aria-hidden="true" />
-            </button>
+            <LoncengNotifikasi />
             {user && (
               <Link to="/akun" title="Profil Saya" aria-label="Profil Saya" className="flex items-center gap-2.5 rounded-button hover:opacity-90">
                 <div className="hidden text-right tablet:block">
