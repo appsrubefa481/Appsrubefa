@@ -7,6 +7,7 @@ import { Icon } from '@/components/shared/Icon';
 import { cn } from '@/lib/cn';
 import { inisial, ROLE_LABEL } from '@/utils/format';
 import { BrandLembaga } from '@/components/shared/BrandLembaga';
+import { TombolInstal } from '@/components/shared/TombolInstal';
 import { PitaDemo } from '@/components/shared/PitaDemo';
 
 /** Layout peran pengelola: sidebar permanen (>=1200px), sidebar ringkas (tablet), drawer (mobile). */
@@ -124,12 +125,15 @@ function Sidebar({ groups, onLogout, onClose }: { groups: NavGroup[]; onLogout: 
         )}
       </ul>
 
-      <NavLink to="/akun" onClick={onClose} className={({ isActive }) => cn('mt-auto flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-background hover:text-ink', isActive ? 'bg-lavender text-primary' : 'text-ink-muted')}>
+      <div className="mt-auto flex flex-col gap-5">
+      <TombolInstal gaya="menu" />
+      <NavLink to="/akun" onClick={onClose} className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium hover:bg-background hover:text-ink', isActive ? 'bg-lavender text-primary' : 'text-ink-muted')}>
         <UserRound className="h-[18px] w-[18px]" aria-hidden="true" /> Profil Saya
       </NavLink>
       <button onClick={onLogout} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-ink-muted hover:bg-background hover:text-ink">
         <LogOut className="h-[18px] w-[18px]" aria-hidden="true" /> Keluar
       </button>
+      </div>
     </nav>
   );
 }

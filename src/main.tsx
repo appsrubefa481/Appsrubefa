@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ApiError } from '@/services/apiClient';
+import { siapkanInstalasi } from '@/lib/instalApp';
 import App from './App';
 import './index.css';
+
+siapkanInstalasi(); // sebelum render: tawaran instal dari browser bisa datang sangat awal
 
 const NO_RETRY = new Set(['FORBIDDEN', 'SESSION_EXPIRED', 'UNAUTHENTICATED', 'PASSWORD_CHANGE_REQUIRED', 'VALIDATION_ERROR', 'NOT_FOUND', 'ACTION_NOT_FOUND']);
 
