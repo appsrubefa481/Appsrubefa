@@ -23,6 +23,7 @@ const ClassesPage = lazy(() => import('@/pages/admin/ClassesPage').then((m) => (
 const StudentClassPage = lazy(() => import('@/pages/admin/StudentClassPage').then((m) => ({ default: m.StudentClassPage })));
 const SchedulesPage = lazy(() => import('@/pages/admin/SchedulesPage').then((m) => ({ default: m.SchedulesPage })));
 const GradesPage = lazy(() => import('@/pages/admin/GradesPage').then((m) => ({ default: m.GradesPage })));
+const RaporPage = lazy(() => import('@/pages/admin/RaporPage').then((m) => ({ default: m.RaporPage })));
 const SessionsPage = lazy(() => import('@/pages/admin/AttendancePages').then((m) => ({ default: m.SessionsPage })));
 const TeacherAttendancePage = lazy(() => import('@/pages/admin/TeacherAttendancePage').then((m) => ({ default: m.TeacherAttendancePage })));
 const StudentRegistrationsPage = lazy(() => import('@/pages/admin/StudentRegistrationsPage').then((m) => ({ default: m.StudentRegistrationsPage })));
@@ -120,6 +121,7 @@ const BUILT_PAGES: Record<string, ComponentType> = {
   '/akademik/kelas': ClassesPage,
   '/akademik/jadwal': SchedulesPage,
   '/akademik/nilai': GradesPage,
+  '/akademik/rapor': RaporPage,
   '/absensi/sesi': SessionsPage,
   '/komunikasi/pengumuman': AnnouncementsPage,
   '/portal/pengumuman': PortalAnnouncementsPage,
