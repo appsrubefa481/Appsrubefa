@@ -53,6 +53,7 @@ export const STAFF_NAV: NavGroup[] = [
     { key: 'kelas', label: 'Kelas', path: '/akademik/kelas', icon: 'layers', menu: 'KELAS' },
     { key: 'jadwal', label: 'Jadwal', path: '/akademik/jadwal', icon: 'calendar', menu: 'JADWAL' },
     { key: 'nilai', label: 'Nilai & Perkembangan', path: '/akademik/nilai', icon: 'star', menu: 'NILAI' },
+    { key: 'rapor', label: 'Rapor Bulanan', path: '/akademik/rapor', icon: 'file', menu: 'NILAI' },
   ] },
   { key: 'absensi', label: 'Absensi', icon: 'clipboard', items: [
     { key: 'sesi', label: 'Sesi Belajar & Peserta', path: '/absensi/sesi', icon: 'calendar', menu: 'ABS_SESI' },
